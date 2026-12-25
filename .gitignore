@@ -1,0 +1,10 @@
+node_modules
+dist
+.claude
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+# Exported backups contain personal data: never commit them.
+life-os-backup-*.json
