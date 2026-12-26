@@ -55,6 +55,8 @@ export const DEFAULT_SETTINGS: SettingsData = {
   show_holidays: true,
   review_criteria: '',
   screensaver: 3,
+  weight_goal: null,
+  cycle_alert: false,
   reminders: null,
 };
 

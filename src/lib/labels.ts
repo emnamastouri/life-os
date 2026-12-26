@@ -13,6 +13,7 @@ import type {
   ReviewStage,
   SectionStatus,
   StudentRow,
+  Symptom,
   WishRow,
   WorkKind,
 } from '@/data/schema';
@@ -172,3 +173,23 @@ export const WISH_KINDS: Record<WishRow['kind'], string> = {
 
 /** Zero means a free lesson. An unknown amount is still a lesson to be paid. */
 export const isUnpaid = (lesson: LessonRow): boolean => lesson.paid_on === null && lesson.amount !== 0;
+
+export const SYMPTOM_NAMES: Record<Symptom, string> = {
+  cramps: tr('Douleurs au ventre', 'Cramps'),
+  tired: tr('Fatigue', 'Tiredness'),
+  headache: tr('Maux de tête', 'Headache'),
+  back: tr('Mal de dos', 'Back pain'),
+  bloating: tr('Ballonnements', 'Bloating'),
+  breasts: tr('Seins sensibles', 'Tender breasts'),
+  skin: tr('Boutons', 'Skin breakouts'),
+  mood: tr("Changements d'humeur", 'Mood swings'),
+  cravings: tr('Fringales', 'Cravings'),
+  sleep: tr('Mauvais sommeil', 'Poor sleep'),
+};
+
+export const FLOW_NAMES = [
+  tr('Non noté', 'Not noted'),
+  tr('Léger', 'Light'),
+  tr('Moyen', 'Medium'),
+  tr('Abondant', 'Heavy'),
+] as const;

@@ -93,6 +93,13 @@ export const longDay = format({ weekday: 'long', day: 'numeric', month: 'long' }
 export const mediumDay = format({ weekday: 'short', day: 'numeric', month: 'short' });
 /** "24 déc." */
 export const shortDay = format({ day: 'numeric', month: 'short' });
+/** "24 décembre", inside a sentence. */
+export const dayAndMonth = format({ day: 'numeric', month: 'long' });
+/** "le 11 et le 25 janvier", "le 28 décembre et le 3 janvier". */
+export const twoDays = (from: Day, to: Day): string => {
+  const first = from.slice(0, 7) === to.slice(0, 7) ? String(Number(from.slice(8))) : dayAndMonth(from);
+  return tr(`le ${first} et le ${dayAndMonth(to)}`, `${first} and ${dayAndMonth(to)}`);
+};
 /** "24 décembre 2026" */
 export const fullDay = format({ day: 'numeric', month: 'long', year: 'numeric' });
 /** "21 au 27 décembre 2026", "28 déc. au 3 janvier 2027". */

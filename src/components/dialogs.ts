@@ -1,6 +1,7 @@
 import { createContext, useSyncExternalStore } from 'react';
 import type {
   BillRow,
+  CycleRow,
   Day,
   EventRow,
   ExperimentRow,
@@ -49,6 +50,9 @@ export type DialogRequest =
   | { kind: 'spend'; goal: SavingsGoalRow }
   | { kind: 'wish'; row?: WishRow; draft?: Partial<Fields<'wishes'>> }
   | { kind: 'vision'; row?: VisionRow }
+  | { kind: 'cycle'; row?: CycleRow; start?: Day }
+  | { kind: 'health-day'; date: Day }
+  | { kind: 'weight-goal' }
   | { kind: 'media'; row?: MediaRow; draft?: Partial<Fields<'media'>> };
 
 export type OpenDialog = DialogRequest & { number: number; isClosing?: boolean };

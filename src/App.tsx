@@ -11,6 +11,7 @@ import { useSession } from '@/data/hooks';
 import { tr } from '@/lib/i18n';
 import { takeSharedText } from '@/lib/shared';
 import { Budget } from '@/pages/Budget';
+import { Health } from '@/pages/Health';
 import { Login, NewPassword } from '@/pages/Login';
 import { Media } from '@/pages/Media';
 import { Planning } from '@/pages/Planning';
@@ -60,6 +61,7 @@ export function App() {
             <Route path="recherche" element={<Research />} />
             <Route path="enseignement" element={<Teaching />} />
             <Route path="budget" element={<Budget />} />
+            <Route path="sante" element={<Health />} />
             <Route path="vision" element={<Vision />} />
             <Route path="envies" element={<Wishes />} />
             <Route path="films" element={<Media />} />

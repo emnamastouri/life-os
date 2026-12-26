@@ -175,12 +175,15 @@ export function AmountInput({
   value,
   onChange,
   showZero = false,
+  unit,
   ...rest
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
   value: number | null;
   onChange: (value: number | null) => void;
   /** When zero means something ("free"), instead of "nothing typed yet". */
   showZero?: boolean;
+  /** Instead of the currency. */
+  unit?: string;
 }) {
   const { currency } = useSettings();
   const [typed, setTyped] = useState('');
@@ -205,7 +208,7 @@ export function AmountInput({
         }}
       />
       <span aria-hidden className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-sm text-ink-3">
-        {currency}
+        {unit ?? currency}
       </span>
     </div>
   );

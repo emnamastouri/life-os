@@ -5,18 +5,20 @@ import { roundMoney } from '@/lib/text';
 import { SETTINGS_ID, readSettings } from './defaults';
 import { deriveId } from './ids';
 import { savedByGoal } from '@/lib/savings';
-import type {
-  BillRow,
-  Day,
-  EventRow,
-  Fields,
-  LessonRow,
-  MeetingRow,
-  PayPeriodRow,
-  SavingsGoalRow,
-  SettingsData,
-  StudentRow,
-  TaskRow,
+import {
+  blankFields,
+  type BillRow,
+  type CycleRow,
+  type Day,
+  type EventRow,
+  type Fields,
+  type LessonRow,
+  type MeetingRow,
+  type PayPeriodRow,
+  type SavingsGoalRow,
+  type SettingsData,
+  type StudentRow,
+  type TaskRow,
 } from './schema';
 import { store } from './store';
 
@@ -246,6 +248,31 @@ export function syncMeetingTasks(meeting: MeetingRow, before: MeetingRow | undef
     const isGone = !meeting.actions.some((action) => action.id === id);
     if (isGone && store.get('tasks', taskId)?.status !== 'done') store.remove('tasks', taskId);
   }
+}
+
+/** Note something about a day. A day with nothing left in it disappears. */
+export function saveHealthDay(date: Day, patch: Partial<Omit<Fields<'health_days'>, 'date'>>): Undo {
+  const id = deriveId('health-day', date);
+  const before = store.get('health_days', id);
+  const { weight, flow, symptoms, notes } = { ...blankFields('health_days', date), ...before, ...patch };
+  const isEmpty = weight === null && flow === 0 && symptoms.length === 0 && !notes.trim();
+  if (!isEmpty) store.create('health_days', { date, weight, flow, symptoms, notes: notes.trim() }, id);
+  else if (before) store.remove('health_days', id);
+  return () => {
+    if (before) store.create('health_days', before, id);
+    else store.remove('health_days', id);
+  };
+}
+
+/** Two devices that note the same start create one row, not two. */
+export function startCycle(start_on: Day): Undo {
+  const { id } = store.create('cycles', { start_on }, deriveId('cycle', start_on));
+  return () => store.remove('cycles', id);
+}
+
+export function endCycle(cycle: CycleRow, end_on: Day): Undo {
+  store.update('cycles', cycle.id, { end_on });
+  return () => store.update('cycles', cycle.id, { end_on: cycle.end_on });
 }
 
 export function saveSettings(patch: Partial<SettingsData>): void {

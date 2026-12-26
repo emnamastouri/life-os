@@ -4,6 +4,7 @@ import {
   Clapperboard,
   Ellipsis,
   GraduationCap,
+  HeartPulse,
   ListTodo,
   NotebookPen,
   Plus,
@@ -44,6 +45,7 @@ const WORK: Page[] = [
   { to: '/budget', label: 'Budget', icon: Wallet },
 ];
 const LIFE: Page[] = [
+  { to: '/sante', label: tr('Santé', 'Health'), icon: HeartPulse },
   { to: '/vision', label: 'Vision', icon: Telescope },
   { to: '/envies', label: tr('Envies', 'Wishlist'), icon: Sparkles },
   { to: '/films', label: tr('Films et séries', 'Movies & shows'), icon: Clapperboard },
@@ -206,7 +208,7 @@ export function Layout() {
               {[...WORK, ...LIFE, ...REST].map((page) => (
                 <MenuTile key={page.to} page={page} count={counts[page.to]} onClick={() => setMenuOpen(false)} />
               ))}
-              <SyncStatus className="flex-col justify-center gap-1.5! rounded-2xl border border-line px-2! text-center text-xs! leading-tight" />
+              <SyncStatus className="col-span-full justify-center rounded-2xl border border-line" />
             </div>
           </nav>
         </div>

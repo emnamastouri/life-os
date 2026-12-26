@@ -15,7 +15,7 @@ Il faut seulement Git et un compte GitHub. Les liens Supabase ci-dessous demande
 
 1. Crée un compte sur [supabase.com](https://supabase.com), puis **New project**. Choisis une région proche (Francfort ou Paris) et laisse Supabase générer le mot de passe de la base. Garde-le de côté : l'application n'en a pas besoin.
 2. Ouvre **SQL Editor** > **New query**. Colle tout le contenu de [`supabase/schema.sql`](supabase/schema.sql), puis **Run**. Le message attendu est « Success ».
-3. Vérifie dans **Table Editor** : il y a 21 tables, et aucune n'affiche « Unrestricted ».
+3. Vérifie dans **Table Editor** : il y a 23 tables, et aucune n'affiche « Unrestricted ».
 
 ### 2. Préparer les liens envoyés par e-mail
 
@@ -152,6 +152,13 @@ Sur Android, le menu **Partager** d'un article ou d'une page propose aussi Life 
 
 **Vacations, surveillances et travail en ligne.** Avec **Séance ou travail**, choisis le type : **Séance**, **Surveillance d'examen** ou **Travail en ligne**. Ce travail attend son paiement à part et ne compte pas dans une période. **Ce que rapporte une heure** > **Type** les compare.
 
+**Santé.** Deux onglets :
+
+- **Poids.** Note une pesée, aujourd'hui ou un autre jour. La courbe suit la moyenne sur 7 jours, plus fiable qu'une pesée seule. **Fixer un objectif** ajoute le chemin parcouru, de petites étapes et une date estimée. La taille, facultative, sert seulement à vérifier que l'objectif reste sain.
+- **Règles.** **Mes règles commencent aujourd'hui**, puis **Dernier jour**. Le calendrier montre les jours notés, prévus et possibles ; touche un jour passé pour noter le flux, les symptômes ou quelques mots. Les prévisions suivent tes 6 derniers cycles : plus ils varient, plus la fourchette est large.
+- **Me prévenir avant mes règles** est éteint au départ : l'annonce apparaît sinon dans Aujourd'hui et dans le résumé du matin.
+- Ce sont des estimations : ni un avis médical, ni un moyen de contraception. Comme tout le reste, ces données ne sont lisibles que par toi, et elles sont copiées dans ton archive privée.
+
 **Tableau de vision.** Dans **Vision**, ajoute **Des images** (plusieurs à la fois, par glisser-déposer ou avec Ctrl+V) et **Des mots**. Pour chaque vision, tu peux écrire pourquoi elle compte, la mettre en premier, en tirer une tâche avec **Noter un premier pas**, puis choisir **C'est réalisé**.
 
 - **Écran de veille.** Quand l'application est ouverte et que tu n'y touches plus pendant 3 minutes, le tableau remplit l'écran. Un geste ou une touche suffit pour revenir. Le délai se choisit dans **Vision**, et **Voir maintenant** (**Voir** sur téléphone) le lance tout de suite et garde l'écran allumé si l'appareil le permet.
@@ -207,7 +214,7 @@ L'application s'ouvre sur `http://localhost:5173`. Sans configuration, elle dém
 
 | Commande | Rôle |
 | --- | --- |
-| `npm test` | tests (dates, langues, répétitions, capture, paiements, périodes, épargne, tableau de vision, thèse, rappels, synchronisation, schéma SQL) |
+| `npm test` | tests (dates, langues, répétitions, capture, paiements, périodes, épargne, tableau de vision, santé, thèse, rappels, synchronisation, schéma SQL) |
 | `npm run build` | vérifie les types et construit le site dans `dist/` |
 | `npm run preview` | ouvre le site construit |
 | `npm run icons` | recrée les icônes |

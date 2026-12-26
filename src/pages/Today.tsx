@@ -1,6 +1,6 @@
-import { CalendarPlus, ExternalLink, Play, Plus } from 'lucide-react';
+import { CalendarPlus, Droplet, ExternalLink, Play, Plus } from 'lucide-react';
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useNow, useSettings, useTable } from '@/data/hooks';
 import type { LessonRow } from '@/data/schema';
 import { openDialog } from '@/components/dialogs';
@@ -8,7 +8,7 @@ import { BillItem, MeetingItem, MilestoneItem, TaskItem } from '@/components/ite
 import { loggedLesson, openLessonFor, previousLesson } from '@/components/lessons';
 import { OwedPanel } from '@/components/OwedPanel';
 import { Sky } from '@/components/Sky';
-import { Badge, Button, cx, DomainTag, Empty, Panel, Ring, useDomains } from '@/components/ui';
+import { Badge, Button, cx, DomainTag, Empty, IconTile, Panel, Ring, Row, useDomains } from '@/components/ui';
 import {
   capitalize,
   daysBetween,
@@ -21,17 +21,20 @@ import {
   toTime,
   weekday,
 } from '@/lib/dates';
+import { noticeDay, readCycles } from '@/lib/health';
 import { holidayOn } from '@/lib/holidays';
 import { tr } from '@/lib/i18n';
 import { isOpenMilestone } from '@/lib/labels';
 import { placeSideBySide } from '@/lib/layout';
 import { isOn, occurrencesBetween, type Occurrence } from '@/lib/recurrence';
+import { cycleNotice } from '@/lib/reminders';
 import { count, safeUrl } from '@/lib/text';
 import { startTimer, useTimer } from '@/lib/timer';
 
 export function Today() {
   const { today, minutes: now } = useNow();
   const settings = useSettings();
+  const navigate = useNavigate();
   const events = useTable('events');
   const tasks = useTable('tasks');
   const bills = useTable('bills');
@@ -61,6 +64,14 @@ export function Today() {
   const nextMeetings = meetings
     .filter((meeting) => meeting.date >= today && daysBetween(today, meeting.date) <= 7)
     .sort((a, b) => a.date.localeCompare(b.date));
+
+  const cycles = readCycles(useTable('cycles'), today);
+  const notice = noticeDay(cycles);
+  const isPeriodNear =
+    settings.cycle_alert &&
+    notice !== null &&
+    notice <= today &&
+    (cycles.status === 'waiting' || cycles.status === 'due');
 
   const holiday = settings.show_holidays ? holidayOn(today) : null;
   const week = startOfWeek(today);
@@ -157,8 +168,15 @@ export function Today() {
 
         <div className="contents lg:grid lg:gap-5">
           <Panel title={tr('Échéances', 'Coming up')}>
-            {dueBills.length + dueMilestones.length + nextMeetings.length > 0 ? (
+            {dueBills.length + dueMilestones.length + nextMeetings.length > 0 || isPeriodNear ? (
               <ul className="pb-1">
+                {isPeriodNear && (
+                  <Row
+                    lead={<IconTile icon={Droplet} color="magenta" />}
+                    title={cycleNotice(cycles.next!)}
+                    onOpen={() => void navigate('/sante?onglet=regles')}
+                  />
+                )}
                 {nextMeetings.map((meeting) => (
                   <MeetingItem key={meeting.id} meeting={meeting} />
                 ))}

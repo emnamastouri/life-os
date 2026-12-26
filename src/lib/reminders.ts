@@ -1,6 +1,7 @@
-import type { Day, ReminderSettings, Tables, Time } from '@/data/schema';
+import type { CycleRow, Day, ReminderSettings, Tables, Time } from '@/data/schema';
 import { deriveId } from '@/data/ids';
-import { addDays, capitalize, daysBetween, longDay, toDay } from './dates';
+import { addDays, capitalize, daysBetween, longDay, shortDay, toDay } from './dates';
+import { noticeDay, readCycles } from './health';
 import { tr } from './i18n';
 import { isOpenMilestone } from './labels';
 import { occurrencesBetween } from './recurrence';
@@ -15,7 +16,10 @@ export interface Reminder {
   url: string;
 }
 
-export type ReminderData = { [T in 'events' | 'tasks' | 'bills' | 'milestones' | 'meetings']: Tables[T][] };
+export type ReminderData = { [T in 'events' | 'tasks' | 'bills' | 'milestones' | 'meetings']: Tables[T][] } & {
+  /** Left out unless the person asked to be told. */
+  cycles?: CycleRow[];
+};
 
 /** Reminders are prepared this long in advance: they keep coming even if the app is not opened for a while. */
 export const HORIZON = 30;
@@ -36,6 +40,9 @@ const inDays = (days: number): string =>
     : days === 1
       ? tr('demain', 'tomorrow')
       : tr(`dans ${days} jours`, `in ${days} days`);
+
+export const cycleNotice = (next: Day): string =>
+  tr(`Règles attendues vers le ${shortDay(next)}`, `Period expected around ${shortDay(next)}`);
 
 /** What to know in the morning of a day. Null when there is nothing to say: no message for nothing. */
 export function morningSummary(data: ReminderData, day: Day): string | null {
@@ -73,6 +80,8 @@ export function morningSummary(data: ReminderData, day: Day): string | null {
     const days = daysBetween(day, milestone.due_date);
     if (THESIS_DAYS.includes(days)) lines.push(`${milestone.title} ${inDays(days)}`);
   }
+  const cycles = readCycles(data.cycles ?? [], day);
+  if (cycles.next && noticeDay(cycles) === day) lines.push(cycleNotice(cycles.next));
   // On its own, a late task is mentioned only once, the next morning: the same message every day would be ignored.
   const late = tasks.filter((task) => task.due_date !== null && task.due_date < day);
   if (late.length > 0 && (lines.length > 0 || late.some((task) => task.due_date === addDays(day, -1)))) {

@@ -317,6 +317,46 @@ export interface VisionRow extends BaseRow {
   done_on: Day | null;
 }
 
+/** One period. The end stays null until it is noted. */
+export interface CycleRow extends BaseRow {
+  start_on: Day;
+  end_on: Day | null;
+  notes: string;
+}
+
+export const SYMPTOMS = [
+  'cramps',
+  'tired',
+  'headache',
+  'back',
+  'bloating',
+  'breasts',
+  'skin',
+  'mood',
+  'cravings',
+  'sleep',
+] as const;
+export type Symptom = (typeof SYMPTOMS)[number];
+
+/** What was noted about one day. There is one row per day at most: its id comes from the date. */
+export interface HealthDayRow extends BaseRow {
+  date: Day;
+  /** Kilograms. */
+  weight: number | null;
+  /** 0 when not noted, then light, medium, heavy. */
+  flow: 0 | 1 | 2 | 3;
+  symptoms: Symptom[];
+  notes: string;
+}
+
+export interface WeightGoal {
+  start: number;
+  goal: number;
+  since: Day;
+  /** Centimetres, only used to check that the goal stays healthy. */
+  height: number | null;
+}
+
 export interface ReviewRow extends BaseRow {
   /** Monday of the week under review. */
   week_start: Day;
@@ -358,6 +398,9 @@ export interface SettingsData {
   review_criteria: string;
   /** Minutes without any gesture before the vision board fills the screen. Null for never. */
   screensaver: number | null;
+  weight_goal: WeightGoal | null;
+  /** Announce the next period in Today and in the morning reminder. Off unless asked for: others may see them. */
+  cycle_alert: boolean;
   reminders: ReminderSettings | null;
 }
 
@@ -384,6 +427,8 @@ export interface Tables {
   wishes: WishRow;
   media: MediaRow;
   visions: VisionRow;
+  cycles: CycleRow;
+  health_days: HealthDayRow;
   reviews: ReviewRow;
   settings: SettingsRow;
 }
@@ -607,6 +652,14 @@ export const SPECS: { [T in TableName]: Record<keyof Fields<T>, FieldSpec> } = {
     look: oneOf(...VISION_LOOKS),
     pinned: bool(false),
     done_on: dayOrNull,
+  },
+  cycles: { start_on: day, end_on: dayOrNull, notes: text() },
+  health_days: {
+    date: day,
+    weight: { type: 'num', min: 20, max: 400, nullable: true, default: null },
+    flow: oneOf(0, 1, 2, 3),
+    symptoms: list,
+    notes: text(),
   },
   reviews: { week_start: day, wins: text(), blockers: text(), focus: text() },
 };

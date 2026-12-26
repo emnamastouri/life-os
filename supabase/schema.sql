@@ -385,6 +385,35 @@ create table if not exists public.visions (
   primary key (user_id, id)
 );
 
+-- Health: one row per period, and one row per day for the weight and the symptoms.
+create table if not exists public.cycles (
+  user_id     uuid          not null default auth.uid() references auth.users (id) on delete cascade,
+  id          uuid          not null,
+  created_at  timestamptz   not null default now(),
+  updated_at  timestamptz   not null default now(),
+  synced_at   timestamptz   not null default now(),
+  deleted     boolean       not null default false,
+  start_on    date          not null,
+  end_on      date,
+  notes       text          not null default '',
+  primary key (user_id, id)
+);
+
+create table if not exists public.health_days (
+  user_id     uuid          not null default auth.uid() references auth.users (id) on delete cascade,
+  id          uuid          not null,
+  created_at  timestamptz   not null default now(),
+  updated_at  timestamptz   not null default now(),
+  synced_at   timestamptz   not null default now(),
+  deleted     boolean       not null default false,
+  date        date          not null,
+  weight      numeric(5, 2) check (weight between 20 and 400),
+  flow        smallint      not null default 0 check (flow between 0 and 3),
+  symptoms    jsonb         not null default '[]',
+  notes       text          not null default '',
+  primary key (user_id, id)
+);
+
 create table if not exists public.reviews (
   user_id     uuid        not null default auth.uid() references auth.users (id) on delete cascade,
   id          uuid        not null,
@@ -467,7 +496,8 @@ begin
   foreach t in array array[
     'settings', 'students', 'events', 'tasks', 'milestones', 'papers', 'research_sessions',
     'meetings', 'sections', 'experiments', 'transactions', 'lessons', 'pay_periods', 'bills',
-    'savings_goals', 'savings_moves', 'wishes', 'media', 'visions', 'reviews'
+    'savings_goals', 'savings_moves', 'wishes', 'media', 'visions', 'cycles', 'health_days',
+    'reviews'
   ]
   loop
     execute format('drop trigger if exists life_os_before_write on public.%I', t);

@@ -120,6 +120,7 @@ export async function sendReminders(): Promise<void> {
     bills: store.list('bills'),
     milestones: store.list('milestones'),
     meetings: store.list('meetings'),
+    cycles: readSettings(store.list('settings')).cycle_alert ? store.list('cycles') : [],
   };
   const plan = planReminders(data, settings, now);
   const fingerprint = deriveId('plan', store.scope, JSON.stringify(plan));

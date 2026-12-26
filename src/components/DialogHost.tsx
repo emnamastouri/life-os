@@ -29,6 +29,7 @@ import { GoalForm, MoveDialog, SpendDialog } from './SavingsDialogs';
 import { TaskDialog } from './TaskDialog';
 import { TimetableDialog } from './TimetableDialog';
 import { PeriodForm } from './PeriodForm';
+import { CycleDialog, HealthDayDialog, WeightGoalDialog } from './HealthDialogs';
 import { toast } from './toast';
 import { VisionDialog } from './VisionDialog';
 
@@ -97,6 +98,12 @@ function OneDialog({ dialog }: { dialog: OpenDialog }) {
       return <MoveDialog goal={dialog.goal} direction={dialog.direction} onClose={onClose} />;
     case 'spend':
       return <SpendDialog goal={dialog.goal} onClose={onClose} />;
+    case 'cycle':
+      return <CycleDialog row={dialog.row} start={dialog.start} onClose={onClose} />;
+    case 'health-day':
+      return <HealthDayDialog date={dialog.date} onClose={onClose} />;
+    case 'weight-goal':
+      return <WeightGoalDialog onClose={onClose} />;
     case 'vision':
       return <VisionDialog row={dialog.row} onClose={onClose} />;
     case 'wish':
