@@ -1,14 +1,14 @@
 import { CalendarPlus, ExternalLink, Play, Plus } from 'lucide-react';
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { lessonIdFor } from '@/data/actions';
 import { useNow, useSettings, useTable } from '@/data/hooks';
 import type { LessonRow } from '@/data/schema';
 import { openDialog } from '@/components/dialogs';
 import { BillItem, MeetingItem, MilestoneItem, TaskItem } from '@/components/items';
-import { openLessonFor, previousLesson } from '@/components/lessons';
+import { loggedLesson, openLessonFor, previousLesson } from '@/components/lessons';
+import { OwedPanel } from '@/components/OwedPanel';
 import { Sky } from '@/components/Sky';
-import { Badge, Button, cx, DomainTag, Empty, Panel, Ring, Row, useDomains } from '@/components/ui';
+import { Badge, Button, cx, DomainTag, Empty, Panel, Ring, useDomains } from '@/components/ui';
 import {
   capitalize,
   daysBetween,
@@ -23,11 +23,10 @@ import {
 } from '@/lib/dates';
 import { holidayOn } from '@/lib/holidays';
 import { tr } from '@/lib/i18n';
-import { isOpenMilestone, isUnpaid, workCount } from '@/lib/labels';
-import { currentPeriod } from '@/lib/periods';
+import { isOpenMilestone } from '@/lib/labels';
 import { placeSideBySide } from '@/lib/layout';
 import { isOn, occurrencesBetween, type Occurrence } from '@/lib/recurrence';
-import { count, money, safeUrl } from '@/lib/text';
+import { count, safeUrl } from '@/lib/text';
 import { startTimer, useTimer } from '@/lib/timer';
 
 export function Today() {
@@ -38,7 +37,6 @@ export function Today() {
   const bills = useTable('bills');
   const milestones = useTable('milestones');
   const lessons = useTable('lessons');
-  const students = useTable('students');
   const meetings = useTable('meetings');
   const reviews = useTable('reviews');
 
@@ -64,10 +62,6 @@ export function Today() {
     .filter((meeting) => meeting.date >= today && daysBetween(today, meeting.date) <= 7)
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  const unpaid = lessons.filter(isUnpaid);
-  const known = unpaid.every((lesson) => lesson.amount !== null);
-  const duePeriods = students.filter((student) => currentPeriod(student, unpaid)?.isOver);
-  const owed = unpaid.reduce((sum, lesson) => sum + (lesson.amount ?? 0), 0);
   const holiday = settings.show_holidays ? holidayOn(today) : null;
   const week = startOfWeek(today);
   const needsReview = weekday(today) >= 5 && !reviews.some((review) => review.week_start === week);
@@ -185,42 +179,13 @@ export function Today() {
             )}
           </Panel>
 
-          {unpaid.length > 0 && (
-            <Panel title={tr('En attente de paiement', 'Waiting for payment')}>
-              {duePeriods.length > 0 && (
-                <ul className="pb-3">
-                  {duePeriods.map((student) => (
-                    <Row
-                      key={student.id}
-                      title={student.name}
-                      meta={tr(
-                        `${count(student.pay_weeks!, 'semaine terminée', 'semaines terminées')}, paiement à demander`,
-                        `${count(student.pay_weeks!, 'week')} completed, payment due`,
-                      )}
-                      end={
-                        <Button small onClick={() => openDialog({ kind: 'collect', student })}>
-                          {tr('Somme reçue', 'Payment received')}
-                        </Button>
-                      }
-                    />
-                  ))}
-                </ul>
-              )}
-              <p className="flex items-baseline justify-between gap-3 px-4 pb-5 sm:px-5">
-                <span>
-                  <strong className="wide text-2xl font-semibold">
-                    {known
-                      ? money(owed, settings.currency)
-                      : duration(unpaid.reduce((sum, lesson) => sum + lesson.minutes, 0))}
-                  </strong>
-                  <span className="block text-ink-2">{workCount(unpaid)}</span>
-                </span>
-                <Link to="/enseignement" className="font-medium text-accent hover:underline">
-                  {tr('Voir', 'See')}
-                </Link>
-              </p>
-            </Panel>
-          )}
+          <OwedPanel
+            action={
+              <Link to="/enseignement" className="font-medium text-accent hover:underline">
+                {tr('Voir', 'See')}
+              </Link>
+            }
+          />
 
           {needsReview && (
             <Panel title={tr('Revue de semaine', 'Weekly review')} className="max-lg:order-2">
@@ -369,7 +334,7 @@ function AgendaItem({ occurrence, lessons, now }: { occurrence: Occurrence; less
   const end = event.end_time ? toMinutes(event.end_time) : null;
   const isPast = end !== null && end <= now;
   const isNow = start !== null && end !== null && start <= now && now < end;
-  const isLogged = lessons.some((lesson) => lesson.id === lessonIdFor(event, date));
+  const isLogged = !!loggedLesson(occurrence, lessons);
   const planned = event.student_id ? previousLesson(lessons, event.student_id, date)?.next_step : '';
 
   return (

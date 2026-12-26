@@ -1,15 +1,27 @@
 import type { LessonRow, TransactionRow } from '@/data/schema';
+import type { Period } from './periods';
 import { plain, roundMoney } from './text';
 
 /**
  * A sum received often pays several lessons at once. It is shared between them according to their length,
- * to know what each lesson really earned.
+ * to know what each lesson really earned. A period only counts once it is over and fully paid.
  */
-export function earnedByLesson(lessons: LessonRow[], transactions: TransactionRow[]): Map<string, number> {
+export function earnedByLesson(
+  lessons: LessonRow[],
+  transactions: TransactionRow[],
+  periods: Period[] = [],
+): Map<string, number> {
   const sums = new Map(transactions.map((transaction) => [transaction.id, transaction.amount]));
   const groups = new Map<string, LessonRow[]>();
+  const inPeriod = new Set<string>();
+  for (const period of periods) {
+    for (const lesson of period.lessons) inPeriod.add(lesson.id);
+    if (!period.isOver || !period.isSettled || period.lessons.length === 0) continue;
+    sums.set(period.row.id, period.received);
+    groups.set(period.row.id, period.lessons);
+  }
   for (const lesson of lessons) {
-    if (!lesson.transaction_id || !sums.has(lesson.transaction_id)) continue;
+    if (inPeriod.has(lesson.id) || !lesson.transaction_id || !sums.has(lesson.transaction_id)) continue;
     groups.set(lesson.transaction_id, [...(groups.get(lesson.transaction_id) ?? []), lesson]);
   }
   const earned = new Map<string, number>();

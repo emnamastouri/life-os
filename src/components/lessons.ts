@@ -1,4 +1,4 @@
-import { lessonIdFor } from '@/data/actions';
+import { checkedLessonId, lessonIdFor } from '@/data/actions';
 import type { LessonRow } from '@/data/schema';
 import { store } from '@/data/store';
 import { toMinutes } from '@/lib/dates';
@@ -16,28 +16,38 @@ export function previousLesson(lessons: LessonRow[], studentId: string, before: 
   return latest;
 }
 
-/** Log the lesson of a calendar event, or open it when it was already logged. */
-export function openLessonFor({ event, date }: Occurrence): void {
-  if (!event.student_id) return;
+const isExam = ({ event }: Occurrence): boolean => /\b(surveill|exam|invigil)/.test(plain(event.title));
+
+/** The lesson already logged for a calendar event, here or by checking its day in a pay period. */
+export function loggedLesson(occurrence: Occurrence, lessons: LessonRow[]): LessonRow | undefined {
+  const { event, date } = occurrence;
   const id = lessonIdFor(event, date);
-  const existing = store.get('lessons', id);
+  const checked = event.student_id && !isExam(occurrence) ? checkedLessonId(event.student_id, date) : null;
+  return lessons.find((lesson) => lesson.id === id) ?? lessons.find((lesson) => lesson.id === checked);
+}
+
+/** Log the lesson of a calendar event, or open it when it was already logged. */
+export function openLessonFor(occurrence: Occurrence): void {
+  const { event, date } = occurrence;
+  if (!event.student_id) return;
+  const existing = loggedLesson(occurrence, store.list('lessons'));
   if (existing) {
     openDialog({ kind: 'lesson', row: existing });
     return;
   }
-  const isExam = /\b(surveill|exam|invigil)/.test(plain(event.title));
+  const exam = isExam(occurrence);
   const minutes = event.start_time && event.end_time ? toMinutes(event.end_time) - toMinutes(event.start_time) : 60;
   openDialog({
     kind: 'lesson',
-    id,
+    id: lessonIdFor(event, date),
     draft: {
       student_id: event.student_id,
-      kind: isExam ? 'exam' : 'lesson',
+      kind: exam ? 'exam' : 'lesson',
       date,
       minutes,
       event_id: event.id,
       place: event.location,
-      topic: isExam ? '' : (previousLesson(store.list('lessons'), event.student_id, date)?.next_step ?? ''),
+      topic: exam ? '' : (previousLesson(store.list('lessons'), event.student_id, date)?.next_step ?? ''),
     },
   });
 }

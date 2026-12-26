@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { toDay } from '@/lib/dates';
+import { buildPeriods, type Period } from '@/lib/periods';
 import { usePersisted } from '@/lib/usePersisted';
 import { readSettings } from './defaults';
 import type { SettingsData, TableName, Tables } from './schema';
@@ -48,6 +49,15 @@ export function useNow(): { today: string; minutes: number } {
     const date = new Date(stamp * 60_000);
     return { today: toDay(date), minutes: date.getHours() * 60 + date.getMinutes() };
   }, [stamp]);
+}
+
+/** Every pay period with its days and its money, the most recent first. */
+export function usePeriods(): Period[] {
+  const { today } = useNow();
+  const rows = useTable('pay_periods');
+  const lessons = useTable('lessons');
+  const transactions = useTable('transactions');
+  return useMemo(() => buildPeriods(rows, lessons, transactions, today), [rows, lessons, transactions, today]);
 }
 
 export function useMedia(query: string): boolean {

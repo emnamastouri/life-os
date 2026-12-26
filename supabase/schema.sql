@@ -48,7 +48,7 @@ create table if not exists public.students (
   contact     text        not null default '',
   notes       text        not null default '',
   active      boolean     not null default true,
-  -- Some institutions pay after a number of weeks really worked: weeks, days of the week, lessons a day.
+  -- Usual rhythm, typed before the periods existed (see pay_periods): weeks, days of the week, lessons a day.
   pay_weeks   smallint    check (pay_weeks between 1 and 52),
   week_days   jsonb       not null default '[]',
   day_lessons smallint    not null default 1 check (day_lessons between 1 and 12),
@@ -228,6 +228,27 @@ create table if not exists public.transactions (
   label       text           not null default '',
   bill_id     uuid,
   student_id  uuid,
+  period_id   uuid,
+  primary key (user_id, id)
+);
+
+-- Days worked for an institution and paid together. The checked days are lessons, the sums received are transactions.
+create table if not exists public.pay_periods (
+  user_id     uuid           not null default auth.uid() references auth.users (id) on delete cascade,
+  id          uuid           not null,
+  created_at  timestamptz    not null default now(),
+  updated_at  timestamptz    not null default now(),
+  synced_at   timestamptz    not null default now(),
+  deleted     boolean        not null default false,
+  student_id  uuid           not null,
+  start_on    date           not null,
+  due_on      date           not null,
+  days        smallint       not null default 20 check (days between 1 and 366),
+  week_days   jsonb          not null default '[]',
+  day_lessons smallint       not null default 1 check (day_lessons between 1 and 12),
+  minutes     integer        not null default 60 check (minutes >= 0),
+  amount      numeric(12, 3) check (amount >= 0),
+  notes       text           not null default '',
   primary key (user_id, id)
 );
 
@@ -380,7 +401,9 @@ alter table public.papers
   add constraint papers_review_check
     check (review in ('none', 'to_screen', 'excluded_title', 'to_assess', 'excluded_full', 'included', 'duplicate'));
 
-alter table public.transactions add column if not exists student_id uuid;
+alter table public.transactions
+  add column if not exists student_id uuid,
+  add column if not exists period_id uuid;
 
 alter table public.lessons
   add column if not exists subject text not null default '',
@@ -426,7 +449,7 @@ declare
 begin
   foreach t in array array[
     'settings', 'students', 'events', 'tasks', 'milestones', 'papers', 'research_sessions',
-    'meetings', 'sections', 'experiments', 'transactions', 'lessons', 'bills',
+    'meetings', 'sections', 'experiments', 'transactions', 'lessons', 'pay_periods', 'bills',
     'savings_goals', 'savings_moves', 'wishes', 'media', 'reviews'
   ]
   loop

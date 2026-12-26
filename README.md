@@ -15,7 +15,7 @@ Il faut seulement Git et un compte GitHub. Les liens Supabase ci-dessous demande
 
 1. Crée un compte sur [supabase.com](https://supabase.com), puis **New project**. Choisis une région proche (Francfort ou Paris) et laisse Supabase générer le mot de passe de la base. Garde-le de côté : l'application n'en a pas besoin.
 2. Ouvre **SQL Editor** > **New query**. Colle tout le contenu de [`supabase/schema.sql`](supabase/schema.sql), puis **Run**. Le message attendu est « Success ».
-3. Vérifie dans **Table Editor** : il y a 19 tables, et aucune n'affiche « Unrestricted ».
+3. Vérifie dans **Table Editor** : il y a 20 tables, et aucune n'affiche « Unrestricted ».
 
 ### 2. Préparer les liens envoyés par e-mail
 
@@ -143,13 +143,14 @@ Sur Android, le menu **Partager** d'un article ou d'une page propose aussi Life 
 
 **Suivre les cours payés.** Note chaque séance faite, sans montant si tu ne le connais pas. Quand tu reçois de l'argent, **Somme reçue** demande le total et les séances qu'il paie. La somme va dans les revenus, et **Enseignement** montre ce que rapporte vraiment une heure selon la matière, le lieu ou l'élève.
 
-**Établissement qui paie par période.** Dans sa fiche, remplis **Payé après combien de semaines travaillées ?**, les séances par jour et les jours travaillés. Avec 4 semaines, 2 séances par jour et du lundi au vendredi, un paiement couvre 40 séances.
+**Établissement qui paie par période.** Dans **Enseignement**, clique sur **Nouvelle période** : date de début, paiement estimé, total prévu, jours à travailler. Avec 4 semaines du lundi au vendredi, il y a 20 jours.
 
-- **Noter mes séances** propose tous les jours depuis la dernière séance notée. Baisse le nombre les jours où tu n'as pas travaillé, puis ajoute tout d'un coup. Les week-ends n'y sont pas, et les jours fériés sont à zéro.
-- L'application compte les séances, pas les dates : une semaine sans cours ne compte donc pas et décale la fin.
-- À la 40e séance, **Paiement à demander** s'affiche dans **Enseignement** et sur l'accueil. **Somme reçue** propose exactement ces 40 séances ; les suivantes comptent pour la période d'après.
+- **Coche chaque jour travaillé** dans le tableau, une ligne par semaine. Un jour passé non coché compte comme manqué : un jour de plus s'ajoute à la fin, et la date de paiement recule si besoin. Un jour férié ne compte que si tu le coches. **Cocher les jours jusqu'ici** remplit tout d'un coup.
+- **Ajouter un acompte** note chaque somme reçue avant la fin. Le panneau montre le total, ce qui est reçu et ce qui reste.
+- **Une nouvelle période peut commencer avant la fin du paiement.** Le reste de l'ancienne s'affiche dans **On te doit**, sur l'accueil et dans **Enseignement**, jusqu'à la dernière somme.
+- Si le total n'est pas connu, laisse-le vide. En notant la dernière somme, active **C'est le dernier paiement de cette période** : le total se remplit seul.
 
-**Vacations, surveillances et travail en ligne.** Crée une fiche pour l'établissement, sans période si l'argent arrive sans rythme fixe. Avec **Séance ou travail**, choisis le type : **Séance**, **Surveillance d'examen** ou **Travail en ligne**. Les trois attendent un paiement, mais seules les séances comptent dans une période. **Ce que rapporte une heure** > **Type** les compare.
+**Vacations, surveillances et travail en ligne.** Avec **Séance ou travail**, choisis le type : **Séance**, **Surveillance d'examen** ou **Travail en ligne**. Ce travail attend son paiement à part et ne compte pas dans une période. **Ce que rapporte une heure** > **Type** les compare.
 
 **Épargner pour un événement ou une envie.** **Budget** > **Épargne** : crée un objectif avec, si tu veux, une somme et une date. Le bouton tirelire d'une envie, ou celui d'un événement du planning, remplit l'objectif tout seul.
 

@@ -1,16 +1,17 @@
 import { GraduationCap, HandCoins, Landmark, Plus, UserPlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { openDialog } from '@/components/dialogs';
+import { OwedPanel } from '@/components/OwedPanel';
 import { toast } from '@/components/toast';
 import { Badge, Button, Empty, Feature, IconTile, PageHeader, Panel, Row, Stat, Tabs } from '@/components/ui';
 import { unpayLesson } from '@/data/actions';
-import { useNow, useSettings, useTable } from '@/data/hooks';
+import { useNow, usePeriods, useSettings, useTable } from '@/data/hooks';
 import type { LessonRow, StudentRow } from '@/data/schema';
 import { capitalize, duration, mediumDay, monthOf, monthYear } from '@/lib/dates';
 import { earnedByLesson, hourlyRates } from '@/lib/earnings';
 import { tr } from '@/lib/i18n';
-import { isUnpaid, STUDENT_KINDS, WORK_KINDS, workCount } from '@/lib/labels';
-import { periodSize } from '@/lib/periods';
+import { STUDENT_KINDS, WORK_KINDS, workCount } from '@/lib/labels';
+import { listDebts, totalOwed, workOutside } from '@/lib/periods';
 import { count, money } from '@/lib/text';
 import { useTab } from '@/lib/useTab';
 import { PeriodPanel } from './teaching/Periods';
@@ -67,7 +68,11 @@ export function Teaching() {
               ]}
             />
           </div>
-          {tab === 'seances' ? <Lessons students={students} /> : <Students students={students} />}
+          {tab === 'seances' ? (
+            <Lessons students={students} />
+          ) : (
+            <Students students={students} onPeriod={() => setTab('seances')} />
+          )}
         </>
       )}
     </>
@@ -79,38 +84,35 @@ function Lessons({ students }: { students: StudentRow[] }) {
   const { currency } = useSettings();
   const lessons = useTable('lessons');
   const transactions = useTable('transactions');
-  const [limit, setLimit] = useState(3);
+  const periods = usePeriods();
 
-  const { month, received, unpaid, unpaidRows, periods, months, earned } = useMemo(() => {
+  const [limit, setLimit] = useState(3);
+  const { month, received, unpaid, owed, months, earned, checked } = useMemo(() => {
     const byMonth = new Map<string, LessonRow[]>();
-    const waiting = new Map<string, LessonRow[]>();
-    // The lessons of an institution that pays by period have their own panel.
-    const withPeriod = students.filter((student) => periodSize(student) > 0);
-    const isInPeriod = (lesson: LessonRow): boolean =>
-      lesson.kind === 'lesson' && withPeriod.some((student) => student.id === lesson.student_id);
     for (const lesson of [...lessons].sort((a, b) => b.date.localeCompare(a.date))) {
       const key = monthOf(lesson.date);
       byMonth.set(key, [...(byMonth.get(key) ?? []), lesson]);
-      if (isUnpaid(lesson) && !isInPeriod(lesson))
-        waiting.set(lesson.student_id, [...(waiting.get(lesson.student_id) ?? []), lesson]);
     }
+    const running = periods.filter((period) => !period.isSettled);
     return {
       month: byMonth.get(monthOf(today)) ?? [],
       received: transactions
         .filter((row) => row.student_id && monthOf(row.date) === monthOf(today))
         .reduce((total, row) => total + row.amount, 0),
-      unpaid: [...waiting]
-        .map(([id, rows]) => ({ student: students.find((student) => student.id === id), rows }))
-        .sort((a, b) => b.rows.length - a.rows.length),
-      unpaidRows: lessons.filter(isUnpaid),
-      periods: withPeriod.filter(
-        ({ id, active }) =>
-          active || lessons.some((lesson) => lesson.student_id === id && isUnpaid(lesson) && isInPeriod(lesson)),
-      ),
+      unpaid: [...workOutside(lessons, periods), ...running.flatMap((period) => period.lessons)],
+      owed: totalOwed(listDebts(periods, lessons)),
       months: [...byMonth],
-      earned: earnedByLesson(lessons, transactions),
+      earned: earnedByLesson(lessons, transactions, periods),
+      // Lessons of a period, and whether it is paid: they have no payment of their own to undo.
+      checked: new Map(
+        periods.flatMap((period) => period.lessons.map((lesson) => [lesson.id, period.isSettled] as const)),
+      ),
     };
-  }, [lessons, students, transactions, today]);
+  }, [lessons, transactions, periods, today]);
+  const schools = students
+    .filter((student) => periods.some((period) => period.row.student_id === student.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const canStart = schools.length === 0 && students.some((student) => student.kind === 'institution' && student.active);
 
   return (
     <div className="grid gap-5">
@@ -122,60 +124,49 @@ function Lessons({ students }: { students: StudentRow[] }) {
             note={month.length > 0 ? workCount(month) : undefined}
           />
           <Stat label={tr('Reçu ce mois-ci', 'Received this month')} value={money(received, currency)} />
-          <Stat
-            label={tr('Pas encore payé', 'Not paid yet')}
-            value={duration(totalMinutes(unpaidRows))}
-            note={unpaidRows.length > 0 ? workCount(unpaidRows) : undefined}
-          />
+          {owed.amount > 0 ? (
+            <Stat
+              label={
+                owed.isPartial ? tr('On te doit au moins', 'Owed to you, at least') : tr('On te doit', 'Owed to you')
+              }
+              value={money(owed.amount, currency)}
+            />
+          ) : (
+            <Stat
+              label={tr('Pas encore payé', 'Not paid yet')}
+              value={duration(totalMinutes(unpaid))}
+              note={unpaid.length > 0 ? workCount(unpaid) : undefined}
+            />
+          )}
         </div>
       </Feature>
 
-      {periods.length > 0 && (
-        <div className={periods.length > 1 ? 'grid gap-5 lg:grid-cols-2' : undefined}>
-          {periods.map((student) => (
-            <PeriodPanel key={student.id} student={student} lessons={lessons} />
+      <OwedPanel />
+
+      {schools.length > 0 && (
+        <div className={schools.length > 1 ? 'grid items-start gap-5 lg:grid-cols-2' : undefined}>
+          {schools.map((student) => (
+            <PeriodPanel
+              key={student.id}
+              student={student}
+              periods={periods.filter((period) => period.row.student_id === student.id)}
+            />
           ))}
         </div>
       )}
-
-      {unpaid.length > 0 && (
-        <Panel title={tr('En attente de paiement', 'Waiting for payment')}>
-          <ul className="pb-1">
-            {unpaid.map(({ student, rows }) => (
-              <Row
-                key={rows[0]!.id}
-                title={student?.name ?? tr('Fiche supprimée', 'Record deleted')}
-                meta={
-                  <>
-                    <span>
-                      {workCount(rows)}, {duration(totalMinutes(rows))}
-                    </span>
-                    <span>
-                      {tr('depuis le ', 'since ')}
-                      {mediumDay(rows.at(-1)!.date)}
-                    </span>
-                  </>
-                }
-                end={
-                  <>
-                    {rows.every((lesson) => lesson.amount !== null) && (
-                      <span className="font-semibold">
-                        {money(
-                          rows.reduce((total, lesson) => total + (lesson.amount ?? 0), 0),
-                          currency,
-                        )}
-                      </span>
-                    )}
-                    {student && (
-                      <Button small onClick={() => openDialog({ kind: 'collect', student, extras: true })}>
-                        {tr('Somme reçue', 'Payment received')}
-                      </Button>
-                    )}
-                  </>
-                }
-              />
-            ))}
-          </ul>
+      {canStart && (
+        <Panel title={tr('Payé par période', 'Paid by period')}>
+          <div className="grid justify-items-start gap-3 px-4 pt-1 pb-5 sm:px-5">
+            <p className="max-w-prose text-ink-2">
+              {tr(
+                'Un établissement te paie après plusieurs semaines ? Crée une période, coche tes jours travaillés et ajoute les acomptes. Ce qui reste à recevoir est toujours affiché.',
+                'Does an institution pay you after several weeks? Create a period, check the days you work and add the advances. What is left to receive always stays in sight.',
+              )}
+            </p>
+            <Button icon={Plus} onClick={() => openDialog({ kind: 'period' })}>
+              {tr('Nouvelle période', 'New period')}
+            </Button>
+          </div>
         </Panel>
       )}
 
@@ -197,7 +188,7 @@ function Lessons({ students }: { students: StudentRow[] }) {
             title={capitalize(monthYear(`${key}-01`))}
             action={<span className="text-sm text-ink-2">{duration(totalMinutes(rows))}</span>}
           >
-            <MonthRows rows={rows} students={students} earned={earned} />
+            <MonthRows rows={rows} students={students} earned={earned} checked={checked} />
           </Panel>
         ))
       )}
@@ -217,31 +208,59 @@ function MonthRows({
   rows,
   students,
   earned,
+  checked,
 }: {
   rows: LessonRow[];
   students: StudentRow[];
   earned: Map<string, number>;
+  checked: Map<string, boolean>;
 }) {
   const [isOpen, setOpen] = useState(false);
-  const shown = isOpen || rows.length <= FIRST_ROWS + 2 ? rows : rows.slice(0, FIRST_ROWS);
+  const nameOf = (id: string): string =>
+    students.find((student) => student.id === id)?.name ?? tr('Fiche supprimée', 'Record deleted');
+  // The days checked in a period already have their table: one line sums them up, except those with a note.
+  const isPlain = (lesson: LessonRow): boolean => !checked.has(lesson.id) || !!lesson.topic || !!lesson.next_step;
+  const plain = rows.filter(isPlain);
+  const sums = new Map<string, LessonRow[]>();
+  for (const lesson of rows) {
+    if (!isPlain(lesson)) sums.set(lesson.student_id, [...(sums.get(lesson.student_id) ?? []), lesson]);
+  }
+  const shown = isOpen || plain.length <= FIRST_ROWS + 2 ? plain : plain.slice(0, FIRST_ROWS);
   return (
     <>
       <ul className="pb-1">
+        {[...sums].map(([id, own]) => (
+          <Row
+            key={id}
+            title={nameOf(id)}
+            meta={
+              <>
+                <span>
+                  {count(
+                    new Set(own.map((lesson) => lesson.date)).size,
+                    tr('jour coché', 'day checked'),
+                    tr('jours cochés', 'days checked'),
+                  )}
+                </span>
+                <span>{workCount(own)}</span>
+                <span>{duration(totalMinutes(own))}</span>
+              </>
+            }
+          />
+        ))}
         {shown.map((lesson) => (
           <LessonItem
             key={lesson.id}
             lesson={lesson}
-            name={
-              students.find((student) => student.id === lesson.student_id)?.name ??
-              tr('Fiche supprimée', 'Record deleted')
-            }
+            name={nameOf(lesson.student_id)}
             earned={earned.get(lesson.id)}
+            isSettled={checked.get(lesson.id) ?? false}
           />
         ))}
       </ul>
-      {shown.length < rows.length && (
+      {shown.length < plain.length && (
         <Button look="quiet" small className="mx-2 mb-3 sm:mx-3" onClick={() => setOpen(true)}>
-          {tr(`Voir les ${rows.length - shown.length} autres`, `Show the other ${rows.length - shown.length}`)}
+          {tr(`Voir les ${plain.length - shown.length} autres`, `Show the other ${plain.length - shown.length}`)}
         </Button>
       )}
     </>
@@ -250,7 +269,17 @@ function MonthRows({
 
 const totalMinutes = (lessons: LessonRow[]): number => lessons.reduce((total, lesson) => total + lesson.minutes, 0);
 
-function LessonItem({ lesson, name, earned }: { lesson: LessonRow; name: string; earned: number | undefined }) {
+function LessonItem({
+  lesson,
+  name,
+  earned,
+  isSettled,
+}: {
+  lesson: LessonRow;
+  name: string;
+  earned: number | undefined;
+  isSettled: boolean;
+}) {
   const { currency } = useSettings();
   return (
     <Row
@@ -288,6 +317,8 @@ function LessonItem({ lesson, name, earned }: { lesson: LessonRow; name: string;
             >
               <Badge tone="good">{tr('Payée', 'Paid')}</Badge>
             </button>
+          ) : isSettled ? (
+            <Badge tone="good">{tr('Payée', 'Paid')}</Badge>
           ) : lesson.amount === 0 ? (
             <Badge>{tr('Offerte', 'Free')}</Badge>
           ) : (
@@ -367,7 +398,7 @@ function Rates({
   );
 }
 
-function Students({ students }: { students: StudentRow[] }) {
+function Students({ students, onPeriod }: { students: StudentRow[]; onPeriod: () => void }) {
   const { currency } = useSettings();
   const lessons = useTable('lessons');
   const sorted = [...students].sort((a, b) => a.name.localeCompare(b.name));
@@ -403,14 +434,6 @@ function Students({ students }: { students: StudentRow[] }) {
                           {student.rate_unit === 'hour' ? tr("de l'heure", 'an hour') : tr('la séance', 'a lesson')}
                         </span>
                       )}
-                      {periodSize(student) > 0 && (
-                        <span>
-                          {tr(
-                            `payé toutes les ${count(student.pay_weeks!, 'semaine')}`,
-                            `paid every ${count(student.pay_weeks!, 'week')}`,
-                          )}
-                        </span>
-                      )}
                       {next && (
                         <span className="text-ink">
                           {tr('Prochaine fois : ', 'Next time: ')}
@@ -423,9 +446,12 @@ function Students({ students }: { students: StudentRow[] }) {
                     <>
                       <span className="text-sm text-ink-2 max-sm:hidden">{workCount(own)}</span>
                       {student.active &&
-                        (periodSize(student) > 0 ? (
-                          <Button small onClick={() => openDialog({ kind: 'workdays', student })}>
-                            {tr('Noter mes séances', 'Log my lessons')}
+                        (student.kind === 'institution' ? (
+                          <Button
+                            small
+                            onClick={() => openDialog({ kind: 'period', studentId: student.id, onSaved: onPeriod })}
+                          >
+                            {tr('Nouvelle période', 'New period')}
                           </Button>
                         ) : (
                           <Button

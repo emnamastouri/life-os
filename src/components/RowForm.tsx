@@ -20,7 +20,7 @@ import {
   WeekdaysInput,
 } from './fields';
 import { removeWithUndo } from './toast';
-import { Button } from './ui';
+import { Button, cx } from './ui';
 
 type Key<T extends TableName> = Extract<keyof Fields<T>, string>;
 
@@ -114,7 +114,10 @@ export function RowForm<T extends TableName>(props: Props<T>) {
           `Écris un nombre, par exemple 45,5 ${currency}.`,
           `Type a number, for example 45.5 ${currency}.`,
         );
-      else if (field.required && (value === null || (typeof value === 'string' && !value.trim()))) {
+      else if (
+        field.required &&
+        (value === null || (typeof value === 'string' && !value.trim()) || (Array.isArray(value) && value.length === 0))
+      ) {
         found[field.key] = tr('Ce champ est nécessaire.', 'This field is required.');
       } else if (field.positive && value === 0) found[field.key] = tr('Indique un montant.', 'Enter an amount.');
     }
@@ -227,7 +230,11 @@ function OneField({
       return (
         <GroupField label={field.label} className={span}>
           <WeekdaysInput value={value as number[]} onChange={onChange} />
-          {hint && <p className="mt-1.5 text-sm text-ink-2">{hint}</p>}
+          {(error || hint) && (
+            <p role={error ? 'alert' : undefined} className={cx('mt-1.5 text-sm', error ? 'text-bad' : 'text-ink-2')}>
+              {error || hint}
+            </p>
+          )}
         </GroupField>
       );
     case 'switch':

@@ -174,12 +174,31 @@ export interface StudentRow extends BaseRow {
   contact: string;
   notes: string;
   active: boolean;
-  /** Paid after this number of weeks really worked. Null when the money comes without a fixed rhythm. */
+  /** Usual rhythm, typed before the periods existed: it only fills the first one (see PayPeriodRow). */
   pay_weeks: number | null;
-  /** Days taught in a full week, 1 = Monday. */
   week_days: number[];
-  /** Lessons on each of these days. */
   day_lessons: number;
+}
+
+/**
+ * Days worked for an institution and paid together. The checked days are its lessons and the sums received are
+ * transactions, so nothing is counted twice (see lib/periods.ts).
+ */
+export interface PayPeriodRow extends BaseRow {
+  student_id: string;
+  start_on: Day;
+  /** When the payment is expected. Missed days may push it back. */
+  due_on: Day;
+  /** Days to work before the payment. */
+  days: number;
+  /** Days worked in a full week, 1 = Monday. */
+  week_days: number[];
+  /** Lessons on each day, and the length of one. */
+  day_lessons: number;
+  minutes: number;
+  /** The whole payment, or null while it is not known. */
+  amount: number | null;
+  notes: string;
 }
 
 /** What was done: only lessons count towards a paid period (see lib/periods.ts). */
@@ -213,6 +232,8 @@ export interface TransactionRow extends BaseRow {
   bill_id: string | null;
   /** Who paid, for a sum received for lessons. */
   student_id: string | null;
+  /** The period it pays for, in part or in full. */
+  period_id: string | null;
 }
 
 export type BillRepeat = 'none' | 'monthly' | 'quarterly' | 'yearly';
@@ -337,6 +358,7 @@ export interface Tables {
   experiments: ExperimentRow;
   students: StudentRow;
   lessons: LessonRow;
+  pay_periods: PayPeriodRow;
   transactions: TransactionRow;
   bills: BillRow;
   savings_goals: SavingsGoalRow;
@@ -486,6 +508,18 @@ export const SPECS: { [T in TableName]: Record<keyof Fields<T>, FieldSpec> } = {
     label: text(),
     bill_id: uuidOrNull,
     student_id: uuidOrNull,
+    period_id: uuidOrNull,
+  },
+  pay_periods: {
+    student_id: uuid,
+    start_on: day,
+    due_on: day,
+    days: int(20, 1, 366),
+    week_days: list,
+    day_lessons: int(1, 1, 12),
+    minutes: int(60),
+    amount: moneyOrNull,
+    notes: text(),
   },
   lessons: {
     student_id: uuid,

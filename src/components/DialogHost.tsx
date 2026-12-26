@@ -1,9 +1,8 @@
 import { lessonAmount } from '@/data/actions';
 import { useSettings, useTable } from '@/data/hooks';
-import type { Fields, PaperNote, StudentRow } from '@/data/schema';
+import type { PaperNote, StudentRow } from '@/data/schema';
 import { today } from '@/lib/dates';
 import { tr } from '@/lib/i18n';
-import { periodSize } from '@/lib/periods';
 import { distinct } from '@/lib/text';
 import {
   ACTIVITIES,
@@ -29,8 +28,8 @@ import { RowForm } from './RowForm';
 import { GoalForm, MoveDialog, SpendDialog } from './SavingsDialogs';
 import { TaskDialog } from './TaskDialog';
 import { TimetableDialog } from './TimetableDialog';
+import { PeriodForm } from './PeriodForm';
 import { toast } from './toast';
-import { WorkDaysDialog } from './WorkDaysDialog';
 
 export function DialogHost() {
   return useDialogs().map((dialog) => (
@@ -70,9 +69,9 @@ function OneDialog({ dialog }: { dialog: OpenDialog }) {
     case 'pay':
       return <PayDialog bill={dialog.row} onClose={onClose} />;
     case 'collect':
-      return <CollectDialog student={dialog.student} extras={dialog.extras} onClose={onClose} />;
-    case 'workdays':
-      return <WorkDaysDialog student={dialog.student} onClose={onClose} />;
+      return <CollectDialog student={dialog.student} target={dialog.target} onClose={onClose} />;
+    case 'period':
+      return <PeriodForm row={dialog.row} studentId={dialog.studentId} onSaved={dialog.onSaved} onClose={onClose} />;
     case 'milestone':
       return (dialog.row ?? dialog.draft)?.kind === 'submission' ? (
         <SubmissionForm row={dialog.row} draft={dialog.draft} onClose={onClose} />
@@ -247,8 +246,6 @@ function SessionForm({ dialog, onClose }: FormProps<'session'>) {
   );
 }
 
-const hasRhythm = (student: Fields<'students'>): boolean => student.kind === 'institution' && !!student.pay_weeks;
-
 function StudentForm({ dialog, onClose }: FormProps<'student'>) {
   return (
     <RowForm
@@ -292,37 +289,6 @@ function StudentForm({ dialog, onClose }: FormProps<'student'>) {
           when: (v) => v.rate !== null,
         },
         {
-          key: 'pay_weeks',
-          label: tr('Payé après combien de semaines travaillées ?', 'Paid after how many weeks worked?'),
-          type: 'integer',
-          hint: tr(
-            "Laisse vide si l'argent arrive sans rythme fixe.",
-            'Leave empty if the money comes without a fixed rhythm.',
-          ),
-          when: (v) => v.kind === 'institution',
-        },
-        {
-          key: 'day_lessons',
-          label: tr('Séances par jour', 'Lessons a day'),
-          type: 'integer',
-          required: true,
-          when: hasRhythm,
-        },
-        {
-          key: 'week_days',
-          label: tr('Jours travaillés', 'Working days'),
-          type: 'weekdays',
-          hint: (v) => {
-            const size = periodSize(v);
-            if (!size) return undefined;
-            return tr(
-              `Un paiement toutes les ${size} séances. Un jour sans cours ne compte pas.`,
-              `One payment every ${size} lessons. A day without lessons does not count.`,
-            );
-          },
-          when: hasRhythm,
-        },
-        {
           key: 'contact',
           label: 'Contact',
           type: 'text',
@@ -336,16 +302,6 @@ function StudentForm({ dialog, onClose }: FormProps<'student'>) {
         },
         { key: 'active', label: tr('Actif cette année', 'Active this year'), type: 'switch' },
       ]}
-      derive={(values, changed) =>
-        changed === 'pay_weeks' && values.pay_weeks && values.week_days.length === 0
-          ? { week_days: [1, 2, 3, 4, 5] }
-          : {}
-      }
-      prepare={(values) => ({
-        ...values,
-        pay_weeks: hasRhythm(values) && values.week_days.length > 0 ? Math.min(52, values.pay_weeks!) : null,
-        day_lessons: Math.min(12, Math.max(1, values.day_lessons ?? 1)),
-      })}
     />
   );
 }

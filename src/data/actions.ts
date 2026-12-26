@@ -1,5 +1,6 @@
-import { addMonths } from '@/lib/dates';
+import { addMonths, period as span } from '@/lib/dates';
 import { workCount } from '@/lib/labels';
+import type { Period } from '@/lib/periods';
 import { roundMoney } from '@/lib/text';
 import { SETTINGS_ID, readSettings } from './defaults';
 import { deriveId } from './ids';
@@ -8,8 +9,10 @@ import type {
   BillRow,
   Day,
   EventRow,
+  Fields,
   LessonRow,
   MeetingRow,
+  PayPeriodRow,
   SavingsGoalRow,
   SettingsData,
   StudentRow,
@@ -94,25 +97,27 @@ export function lessonAmount(student: StudentRow | undefined, minutes: number): 
 
 export const lessonIdFor = (event: EventRow, date: Day): string => deriveId('lesson', event.id, date);
 
-/**
- * Log the lessons of several days at once, for an institution with a regular rhythm.
- * The ids depend on the day: two devices that fill the same day offline do not count it twice.
- */
-export function logLessons(
-  student: StudentRow,
-  days: { date: Day; lessons: number }[],
-  common: { minutes: number; subject: string; place: string },
-): Undo {
+/** The lesson number `n` of a day checked in a period. Two devices that check the same day do not count it twice. */
+export const checkedLessonId = (studentId: string, date: Day, n = 1): string =>
+  deriveId('regular-lesson', studentId, date, String(n));
+
+/** Days worked in a period: each one gets its usual lessons, about the same subject and place as last time. */
+export function checkDays(period: PayPeriodRow, days: Day[]): Undo {
+  const last = store
+    .list('lessons')
+    .filter((lesson) => lesson.student_id === period.student_id && lesson.kind === 'lesson')
+    .reduce<LessonRow | undefined>(
+      (latest, lesson) => (latest && latest.date >= lesson.date ? latest : lesson),
+      undefined,
+    );
+  const subject = last?.subject || store.get('students', period.student_id)?.subject || '';
   const ids: string[] = [];
-  for (const { date, lessons } of days) {
-    for (let n = 1, left = lessons; left > 0; n++) {
-      const id = deriveId('regular-lesson', student.id, date, String(n));
+  for (const date of days) {
+    for (let n = 1, left = period.day_lessons; left > 0; n++) {
+      const id = checkedLessonId(period.student_id, date, n);
       if (store.get('lessons', id)) continue;
-      store.create(
-        'lessons',
-        { ...common, student_id: student.id, date, amount: lessonAmount(student, common.minutes) },
-        id,
-      );
+      const { student_id, minutes } = period;
+      store.create('lessons', { student_id, date, minutes, subject, place: last?.place ?? '' }, id);
       ids.push(id);
       left--;
     }
@@ -120,15 +125,44 @@ export function logLessons(
   return () => store.removeMany('lessons', ids);
 }
 
+export function uncheckDay(lessons: LessonRow[]): Undo {
+  const ids = lessons.map((lesson) => lesson.id);
+  store.removeMany('lessons', ids);
+  return () => ids.forEach((id) => store.restore('lessons', id));
+}
+
+/** An advance or the last payment of a period. After the last one, the period is worth what was really received. */
+export function payPeriod(
+  student: StudentRow,
+  { row, received }: Pick<Period, 'row' | 'received'>,
+  paid: { amount: number; date: Day; isLast: boolean },
+): Undo {
+  const income = store.create('transactions', {
+    ...incomeFrom(student, paid),
+    label: `${student.name} (${span(row.start_on, row.due_on)})`,
+    period_id: row.id,
+  });
+  if (paid.isLast) store.update('pay_periods', row.id, { amount: roundMoney(received + paid.amount) });
+  return () => {
+    store.remove('transactions', income.id);
+    if (paid.isLast) store.update('pay_periods', row.id, { amount: row.amount });
+  };
+}
+
+const incomeFrom = (student: StudentRow, paid: { amount: number; date: Day }): Partial<Fields<'transactions'>> => ({
+  date: paid.date,
+  kind: 'income',
+  amount: roundMoney(paid.amount),
+  category: student.kind === 'institution' ? 'university' : student.kind,
+  label: student.name,
+  student_id: student.id,
+});
+
 /** Record a sum received, and the lessons it pays for. There may be none: a payment in advance, for example. */
 export function recordPayment(student: StudentRow, lessons: LessonRow[], paid: { amount: number; date: Day }): Undo {
   const income = store.create('transactions', {
-    date: paid.date,
-    kind: 'income',
-    amount: roundMoney(paid.amount),
-    category: student.kind === 'institution' ? 'university' : student.kind,
+    ...incomeFrom(student, paid),
     label: lessons.length > 1 ? `${student.name} (${workCount(lessons)})` : student.name,
-    student_id: student.id,
   });
   for (const lesson of lessons) {
     store.update('lessons', lesson.id, { paid_on: paid.date, transaction_id: income.id });

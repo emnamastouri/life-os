@@ -10,6 +10,7 @@ import type {
   MeetingRow,
   MilestoneRow,
   PaperRow,
+  PayPeriodRow,
   ResearchSessionRow,
   SavingsGoalRow,
   SectionRow,
@@ -36,9 +37,9 @@ export type DialogRequest =
   | { kind: 'session'; row?: ResearchSessionRow; draft?: Partial<Fields<'research_sessions'>>; onSaved?: () => void }
   | { kind: 'student'; row?: StudentRow; draft?: Partial<Fields<'students'>> }
   | { kind: 'lesson'; row?: LessonRow; draft?: Partial<Fields<'lessons'>>; id?: string }
-  | { kind: 'workdays'; student: StudentRow }
-  /** `extras`: what is outside the paid period (exams, online work). */
-  | { kind: 'collect'; student?: StudentRow; extras?: boolean }
+  | { kind: 'period'; row?: PayPeriodRow; studentId?: string; onSaved?: (id: string) => void }
+  /** `target`: the id of the period that is paid, or 'work' for what is outside any period. */
+  | { kind: 'collect'; student?: StudentRow; target?: string }
   | { kind: 'transaction'; row?: TransactionRow; draft?: Partial<Fields<'transactions'>> }
   | { kind: 'bill'; row?: BillRow; draft?: Partial<Fields<'bills'>> }
   | { kind: 'pay'; row: BillRow }
