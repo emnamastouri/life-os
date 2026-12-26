@@ -301,6 +301,22 @@ export interface MediaRow extends BaseRow {
   comment: string;
 }
 
+/** Backgrounds of the cards without an image: white text stays readable on all of them (see index.css). */
+export const VISION_LOOKS = ['rose', 'plum', 'coral', 'olive', 'sea', 'night'] as const;
+export type VisionLook = (typeof VISION_LOOKS)[number];
+
+/** Something the person wants to live, make or become: an image, some words, or both. */
+export interface VisionRow extends BaseRow {
+  words: string;
+  why: string;
+  /** The image itself, reduced and written as a data address (see lib/images.ts). Empty for words only. */
+  image: string;
+  look: VisionLook;
+  /** Shown first on the board. */
+  pinned: boolean;
+  done_on: Day | null;
+}
+
 export interface ReviewRow extends BaseRow {
   /** Monday of the week under review. */
   week_start: Day;
@@ -340,6 +356,8 @@ export interface SettingsData {
   show_holidays: boolean;
   /** Inclusion and exclusion criteria of the systematic review. */
   review_criteria: string;
+  /** Minutes without any gesture before the vision board fills the screen. Null for never. */
+  screensaver: number | null;
   reminders: ReminderSettings | null;
 }
 
@@ -365,6 +383,7 @@ export interface Tables {
   savings_moves: SavingsMoveRow;
   wishes: WishRow;
   media: MediaRow;
+  visions: VisionRow;
   reviews: ReviewRow;
   settings: SettingsRow;
 }
@@ -377,7 +396,7 @@ export const COLORS = ['blue', 'orange', 'aqua', 'yellow', 'magenta', 'green', '
 export type ColorName = (typeof COLORS)[number];
 
 type FieldSpec =
-  | { type: 'text' | 'bool' | 'day' | 'time' | 'stamp' | 'uuid'; nullable?: boolean; default: unknown }
+  | { type: 'text' | 'bool' | 'day' | 'time' | 'stamp' | 'uuid' | 'image'; nullable?: boolean; default: unknown }
   | { type: 'num' | 'int'; min?: number; max?: number; nullable?: boolean; default: unknown }
   | { type: 'enum'; values: readonly (string | number)[]; default: unknown }
   | { type: 'list' | 'object'; default: unknown };
@@ -581,11 +600,22 @@ export const SPECS: { [T in TableName]: Record<keyof Fields<T>, FieldSpec> } = {
     watched_on: dayOrNull,
     comment: text(),
   },
+  visions: {
+    words: text(),
+    why: text(),
+    image: { type: 'image', default: '' },
+    look: oneOf(...VISION_LOOKS),
+    pinned: bool(false),
+    done_on: dayOrNull,
+  },
   reviews: { week_start: day, wins: text(), blockers: text(), focus: text() },
 };
 
 export const TABLES = Object.keys(SPECS) as TableName[];
 
+/** The same limit as in schema.sql. Images are written well below it. */
+export const MAX_IMAGE = 700_000;
+const IMAGE = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/;
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -610,6 +640,8 @@ function isValid(spec: FieldSpec, value: unknown): boolean {
         value >= (spec.min ?? -Infinity) &&
         value <= (spec.max ?? Infinity)
       );
+    case 'image':
+      return typeof value === 'string' && value.length <= MAX_IMAGE && (value === '' || IMAGE.test(value));
     case 'bool':
       return typeof value === 'boolean';
     case 'day':

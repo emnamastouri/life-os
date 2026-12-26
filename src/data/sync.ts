@@ -5,12 +5,21 @@ import type { Cursors, Store } from './store';
 export interface RemoteRow {
   id: string;
   synced_at: string;
+  updated_at?: string;
 }
 
 /** What the sync needs from a server. supabase.ts implements it; tests use a fake one. */
 export interface Remote {
-  /** Rows written on the server since `since`, oldest first. */
-  pull(table: TableName, since: string | null, offset: number, limit: number): Promise<RemoteRow[]>;
+  /** Rows written on the server since `since`, oldest first. `headsOnly` leaves out everything but the id and dates. */
+  pull(
+    table: TableName,
+    since: string | null,
+    offset: number,
+    limit: number,
+    headsOnly?: boolean,
+  ): Promise<RemoteRow[]>;
+  /** These rows, complete. */
+  read(table: TableName, ids: string[]): Promise<RemoteRow[]>;
   push(table: TableName, rows: AnyRow[]): Promise<void>;
 }
 
@@ -22,6 +31,12 @@ export class ServerRefusal extends Error {}
 
 const PAGE = 1000;
 const BATCH = 200;
+/**
+ * Rows that carry an image. Every sync looks again at the latest rows (see OVERLAP): for these, it first compares the
+ * dates, then only downloads what changed. They also travel in small groups.
+ */
+const HEAVY: ReadonlySet<TableName> = new Set(['visions']);
+const HEAVY_BATCH = 8;
 /** Ask again for the last two minutes, in case two devices were writing at the same moment. */
 const OVERLAP = 120_000;
 
@@ -29,19 +44,33 @@ async function pullTable(store: Store, remote: Remote, table: TableName, cursor:
   const since = cursor ? new Date(Date.parse(cursor) - OVERLAP).toISOString() : null;
   let last = cursor;
   for (let offset = 0; ; offset += PAGE) {
-    const rows = await remote.pull(table, since, offset, PAGE);
-    store.receive(table, rows);
+    const rows = await remote.pull(table, since, offset, PAGE, HEAVY.has(table));
+    if (HEAVY.has(table)) await readNewer(store, remote, table, rows);
+    else store.receive(table, rows);
     const latest = rows.at(-1)?.synced_at;
     if (latest && (!last || Date.parse(latest) > Date.parse(last))) last = latest;
     if (rows.length < PAGE) return last;
   }
 }
 
+async function readNewer(store: Store, remote: Remote, table: TableName, heads: RemoteRow[]): Promise<void> {
+  const ids = heads
+    .filter(({ id, updated_at }) => {
+      const known = store.peek(table, id);
+      return !known || !updated_at || Date.parse(updated_at) > Date.parse(known.updated_at);
+    })
+    .map(({ id }) => id);
+  for (let i = 0; i < ids.length; i += HEAVY_BATCH) {
+    store.receive(table, await remote.read(table, ids.slice(i, i + HEAVY_BATCH)));
+  }
+}
+
 async function pushTable(store: Store, remote: Remote, table: TableName): Promise<string[]> {
   const refused: string[] = [];
   const rows = store.dirtyRows(table);
-  for (let i = 0; i < rows.length; i += BATCH) {
-    const batch = rows.slice(i, i + BATCH);
+  const size = HEAVY.has(table) ? HEAVY_BATCH : BATCH;
+  for (let i = 0; i < rows.length; i += size) {
+    const batch = rows.slice(i, i + size);
     try {
       await remote.push(table, batch);
       store.markSent(table, batch);

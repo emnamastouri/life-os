@@ -54,6 +54,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
   research_goal_hours: 15,
   show_holidays: true,
   review_criteria: '',
+  screensaver: 3,
   reminders: null,
 };
 

@@ -28,16 +28,32 @@ export class FakeServer implements Remote {
   /** Rows with this title are refused, like a check constraint would do. */
   forbidden: string | null = null;
   pushes = 0;
+  /** Complete rows sent back by `read`. */
+  reads = 0;
   private clock = Date.now();
 
-  async pull(table: TableName, since: string | null, offset: number, limit: number): Promise<RemoteRow[]> {
+  async pull(
+    table: TableName,
+    since: string | null,
+    offset: number,
+    limit: number,
+    headsOnly = false,
+  ): Promise<RemoteRow[]> {
     if (this.offline) throw new Error('Failed to fetch');
     return structuredClone(
       [...(this.tables.get(table)?.values() ?? [])]
         .filter((row) => !since || row.synced_at >= since)
         .sort((a, b) => a.synced_at.localeCompare(b.synced_at) || a.id.localeCompare(b.id))
-        .slice(offset, offset + limit),
+        .slice(offset, offset + limit)
+        .map((row) => (headsOnly ? { id: row.id, updated_at: row.updated_at, synced_at: row.synced_at } : row)),
     );
+  }
+
+  async read(table: TableName, ids: string[]): Promise<RemoteRow[]> {
+    if (this.offline) throw new Error('Failed to fetch');
+    const rows = ids.map((id) => this.tables.get(table)?.get(id)).filter((row) => row !== undefined);
+    this.reads += rows.length;
+    return structuredClone(rows);
   }
 
   async push(table: TableName, rows: AnyRow[]): Promise<void> {

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeBackup, readBackup, restoreBackup } from '@/data/backup';
+import { cleanRow } from '@/data/schema';
 import { Store } from '@/data/store';
 import { RefusedRows, syncOnce } from '@/data/sync';
 import { FakeServer, memory } from './helpers';
@@ -107,6 +108,29 @@ describe('sync between devices', () => {
     expect(laptop.list('media')).toHaveLength(1005);
   });
 
+  it('downloads the image of a vision once, and again only when it changes', async () => {
+    const image = 'data:image/webp;base64,UklGRg==';
+    const visions = Array.from({ length: 20 }, (_, n) => phone.create('visions', { words: `Rêve ${n}`, image }));
+    await syncOnce(phone, server);
+    expect(server.pushes).toBe(3);
+    await syncOnce(laptop, server);
+    expect(laptop.list('visions')).toHaveLength(20);
+    expect(laptop.list('visions')[0]!.image).toBe(image);
+    expect(server.reads).toBe(20);
+
+    await syncOnce(laptop, server);
+    await syncOnce(phone, server);
+    expect(server.reads).toBe(20);
+
+    phone.update('visions', visions[3]!.id, { done_on: '2027-01-05' });
+    phone.remove('visions', visions[4]!.id);
+    await syncOnce(phone, server);
+    await syncOnce(laptop, server);
+    expect(server.reads).toBe(22);
+    expect(laptop.get('visions', visions[3]!.id)?.done_on).toBe('2027-01-05');
+    expect(laptop.list('visions')).toHaveLength(19);
+  });
+
   it('never writes the answer for one account into another', async () => {
     phone.create('tasks', { title: 'privé' });
     await syncOnce(phone, server);
@@ -149,6 +173,21 @@ describe('backup', () => {
     expect(titles(store)).toEqual(['A modifiée', 'B', 'C']);
     restoreBackup(store, backup, 'replace');
     expect(titles(store)).toEqual(['A', 'B']);
+  });
+
+  it('only keeps real images', () => {
+    const id = crypto.randomUUID();
+    const clean = (image: unknown) => cleanRow('visions', { id, words: 'Rêve', image })?.image;
+    expect(clean('data:image/jpeg;base64,/9j/4AAQ')).toBe('data:image/jpeg;base64,/9j/4AAQ');
+    for (const bad of [
+      'https://example.org/a.jpg',
+      'data:image/svg+xml;base64,PHN2Zz4=',
+      'data:text/html;base64,PGI+',
+      3,
+    ]) {
+      expect(clean(bad)).toBe('');
+    }
+    expect(clean(`data:image/webp;base64,${'A'.repeat(700_000)}`)).toBe('');
   });
 
   it('refuses other files and drops invalid rows', () => {

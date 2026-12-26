@@ -30,6 +30,7 @@ import { TaskDialog } from './TaskDialog';
 import { TimetableDialog } from './TimetableDialog';
 import { PeriodForm } from './PeriodForm';
 import { toast } from './toast';
+import { VisionDialog } from './VisionDialog';
 
 export function DialogHost() {
   return useDialogs().map((dialog) => (
@@ -96,6 +97,8 @@ function OneDialog({ dialog }: { dialog: OpenDialog }) {
       return <MoveDialog goal={dialog.goal} direction={dialog.direction} onClose={onClose} />;
     case 'spend':
       return <SpendDialog goal={dialog.goal} onClose={onClose} />;
+    case 'vision':
+      return <VisionDialog row={dialog.row} onClose={onClose} />;
     case 'wish':
       return <WishForm dialog={dialog} onClose={onClose} />;
     case 'media':

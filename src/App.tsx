@@ -4,6 +4,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { DialogHost } from '@/components/DialogHost';
 import { isDialogOpen, openDialog } from '@/components/dialogs';
 import { Layout } from '@/components/Layout';
+import { Screensaver } from '@/components/Screensaver';
 import { Toaster } from '@/components/toast';
 import { Button } from '@/components/ui';
 import { useSession } from '@/data/hooks';
@@ -19,6 +20,7 @@ import { Settings } from '@/pages/Settings';
 import { Tasks } from '@/pages/Tasks';
 import { Teaching } from '@/pages/Teaching';
 import { Today } from '@/pages/Today';
+import { Vision } from '@/pages/Vision';
 import { Wishes } from '@/pages/Wishes';
 
 export function App() {
@@ -58,6 +60,7 @@ export function App() {
             <Route path="recherche" element={<Research />} />
             <Route path="enseignement" element={<Teaching />} />
             <Route path="budget" element={<Budget />} />
+            <Route path="vision" element={<Vision />} />
             <Route path="envies" element={<Wishes />} />
             <Route path="films" element={<Media />} />
             <Route path="revue" element={<Review />} />
@@ -67,6 +70,7 @@ export function App() {
         </Routes>
       )}
       {isOpen && <DialogHost />}
+      {isOpen && <Screensaver />}
       <Toaster />
       <UpdateNotice />
     </HashRouter>

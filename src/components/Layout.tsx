@@ -10,6 +10,7 @@ import {
   Settings,
   Sparkles,
   Sun,
+  Telescope,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
@@ -43,6 +44,7 @@ const WORK: Page[] = [
   { to: '/budget', label: 'Budget', icon: Wallet },
 ];
 const LIFE: Page[] = [
+  { to: '/vision', label: 'Vision', icon: Telescope },
   { to: '/envies', label: tr('Envies', 'Wishlist'), icon: Sparkles },
   { to: '/films', label: tr('Films et séries', 'Movies & shows'), icon: Clapperboard },
 ];
@@ -204,7 +206,7 @@ export function Layout() {
               {[...WORK, ...LIFE, ...REST].map((page) => (
                 <MenuTile key={page.to} page={page} count={counts[page.to]} onClick={() => setMenuOpen(false)} />
               ))}
-              <SyncStatus className="col-span-2 justify-center rounded-2xl border border-line" />
+              <SyncStatus className="flex-col justify-center gap-1.5! rounded-2xl border border-line px-2! text-center text-xs! leading-tight" />
             </div>
           </nav>
         </div>

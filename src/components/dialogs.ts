@@ -17,6 +17,7 @@ import type {
   StudentRow,
   TaskRow,
   TransactionRow,
+  VisionRow,
   WishRow,
 } from '@/data/schema';
 import { isCalm } from '@/lib/motion';
@@ -47,6 +48,7 @@ export type DialogRequest =
   | { kind: 'save'; goal: SavingsGoalRow; direction: 'in' | 'out' }
   | { kind: 'spend'; goal: SavingsGoalRow }
   | { kind: 'wish'; row?: WishRow; draft?: Partial<Fields<'wishes'>> }
+  | { kind: 'vision'; row?: VisionRow }
   | { kind: 'media'; row?: MediaRow; draft?: Partial<Fields<'media'>> };
 
 export type OpenDialog = DialogRequest & { number: number; isClosing?: boolean };

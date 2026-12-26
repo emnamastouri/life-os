@@ -15,7 +15,7 @@ Il faut seulement Git et un compte GitHub. Les liens Supabase ci-dessous demande
 
 1. Crée un compte sur [supabase.com](https://supabase.com), puis **New project**. Choisis une région proche (Francfort ou Paris) et laisse Supabase générer le mot de passe de la base. Garde-le de côté : l'application n'en a pas besoin.
 2. Ouvre **SQL Editor** > **New query**. Colle tout le contenu de [`supabase/schema.sql`](supabase/schema.sql), puis **Run**. Le message attendu est « Success ».
-3. Vérifie dans **Table Editor** : il y a 20 tables, et aucune n'affiche « Unrestricted ».
+3. Vérifie dans **Table Editor** : il y a 21 tables, et aucune n'affiche « Unrestricted ».
 
 ### 2. Préparer les liens envoyés par e-mail
 
@@ -152,6 +152,12 @@ Sur Android, le menu **Partager** d'un article ou d'une page propose aussi Life 
 
 **Vacations, surveillances et travail en ligne.** Avec **Séance ou travail**, choisis le type : **Séance**, **Surveillance d'examen** ou **Travail en ligne**. Ce travail attend son paiement à part et ne compte pas dans une période. **Ce que rapporte une heure** > **Type** les compare.
 
+**Tableau de vision.** Dans **Vision**, ajoute **Des images** (plusieurs à la fois, par glisser-déposer ou avec Ctrl+V) et **Des mots**. Pour chaque vision, tu peux écrire pourquoi elle compte, la mettre en premier, en tirer une tâche avec **Noter un premier pas**, puis choisir **C'est réalisé**.
+
+- **Écran de veille.** Quand l'application est ouverte et que tu n'y touches plus pendant 3 minutes, le tableau remplit l'écran. Un geste ou une touche suffit pour revenir. Le délai se choisit dans **Vision**, et **Voir maintenant** (**Voir** sur téléphone) le lance tout de suite et garde l'écran allumé si l'appareil le permet.
+- Ce n'est pas l'écran verrouillé du téléphone ni la veille de Windows : un site ne peut pas les remplacer.
+- Les images sont réduites sur ton appareil (environ 150 Ko, sans le lieu ni la date de la photo), puis gardées dans ta base, tes exports et ton archive. Le tableau en accepte 60.
+
 **Épargner pour un événement ou une envie.** **Budget** > **Épargne** : crée un objectif avec, si tu veux, une somme et une date. Le bouton tirelire d'une envie, ou celui d'un événement du planning, remplit l'objectif tout seul.
 
 - **Mettre de côté** ajoute la somme que tu veux, quand tu peux. Avec une somme et une date, l'application indique combien mettre par mois ou par semaine.
@@ -201,7 +207,7 @@ L'application s'ouvre sur `http://localhost:5173`. Sans configuration, elle dém
 
 | Commande | Rôle |
 | --- | --- |
-| `npm test` | tests (dates, langues, répétitions, capture, paiements, périodes, épargne, thèse, rappels, synchronisation, schéma SQL) |
+| `npm test` | tests (dates, langues, répétitions, capture, paiements, périodes, épargne, tableau de vision, thèse, rappels, synchronisation, schéma SQL) |
 | `npm run build` | vérifie les types et construit le site dans `dist/` |
 | `npm run preview` | ouvre le site construit |
 | `npm run icons` | recrée les icônes |

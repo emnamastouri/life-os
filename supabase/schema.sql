@@ -368,6 +368,23 @@ create table if not exists public.media (
   primary key (user_id, id)
 );
 
+-- Vision board. The image is stored reduced, as text: it works offline and is part of the exports and of the archive.
+create table if not exists public.visions (
+  user_id     uuid        not null default auth.uid() references auth.users (id) on delete cascade,
+  id          uuid        not null,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  synced_at   timestamptz not null default now(),
+  deleted     boolean     not null default false,
+  words       text        not null default '',
+  why         text        not null default '',
+  image       text        not null default '' check (length(image) <= 700000 and (image = '' or image like 'data:image/%')),
+  look        text        not null default 'rose' check (look in ('rose', 'plum', 'coral', 'olive', 'sea', 'night')),
+  pinned      boolean     not null default false,
+  done_on     date,
+  primary key (user_id, id)
+);
+
 create table if not exists public.reviews (
   user_id     uuid        not null default auth.uid() references auth.users (id) on delete cascade,
   id          uuid        not null,
@@ -450,7 +467,7 @@ begin
   foreach t in array array[
     'settings', 'students', 'events', 'tasks', 'milestones', 'papers', 'research_sessions',
     'meetings', 'sections', 'experiments', 'transactions', 'lessons', 'pay_periods', 'bills',
-    'savings_goals', 'savings_moves', 'wishes', 'media', 'reviews'
+    'savings_goals', 'savings_moves', 'wishes', 'media', 'visions', 'reviews'
   ]
   loop
     execute format('drop trigger if exists life_os_before_write on public.%I', t);

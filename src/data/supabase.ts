@@ -55,13 +55,20 @@ function check(error: PostgrestError | null, status: number): void {
 
 export function remoteFor(client: SupabaseClient, userId: string): Remote {
   return {
-    async pull(table, since, offset, limit) {
-      let query = client.from(table).select([...columnsOf(table), 'synced_at'].join(','));
+    async pull(table, since, offset, limit, headsOnly = false) {
+      const columns = headsOnly ? ['id', 'updated_at'] : columnsOf(table);
+      let query = client.from(table).select([...columns, 'synced_at'].join(','));
       if (since) query = query.gte('synced_at', since);
       const { data, error, status } = await query
         .order('synced_at')
         .order('id')
         .range(offset, offset + limit - 1);
+      check(error, status);
+      return (data ?? []) as unknown as RemoteRow[];
+    },
+    async read(table, ids) {
+      const columns = [...columnsOf(table), 'synced_at'].join(',');
+      const { data, error, status } = await client.from(table).select(columns).in('id', ids);
       check(error, status);
       return (data ?? []) as unknown as RemoteRow[];
     },

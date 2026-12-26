@@ -398,6 +398,92 @@
   --halo: rgb(255 214 232 / 0.28);
 }
 
+/* -- vision board and screensaver ------------------------------------------ */
+
+/* Grounds of the cards without an image. White text reaches a contrast of 4.5 on every point of them,
+   even over the dots of the pattern. */
+.look {
+  background: linear-gradient(155deg, var(--look-1), var(--look-2));
+  color: #fff;
+}
+.look[data-look='rose'] {
+  --look-1: #c21866;
+  --look-2: #7f0c42;
+}
+.look[data-look='plum'] {
+  --look-1: #8a3fb0;
+  --look-2: #401a5e;
+}
+.look[data-look='coral'] {
+  --look-1: #b83d1c;
+  --look-2: #7a1b36;
+}
+.look[data-look='olive'] {
+  --look-1: #506e2b;
+  --look-2: #1f4230;
+}
+.look[data-look='sea'] {
+  --look-1: #0c736d;
+  --look-2: #113c52;
+}
+.look[data-look='night'] {
+  --look-1: #4b2456;
+  --look-2: #160a1e;
+}
+
+/* Keeps white words readable on any photo. */
+.scrim {
+  background: linear-gradient(
+    to top,
+    rgb(18 5 12 / 0.86),
+    rgb(18 5 12 / 0.68) 62%,
+    rgb(18 5 12 / 0.36) 82%,
+    transparent
+  );
+}
+/* The same at the top, for the clock. */
+.scrim-top {
+  background: linear-gradient(to bottom, rgb(18 5 12 / 0.78), rgb(18 5 12 / 0.64) 54%, transparent);
+}
+.on-image {
+  text-shadow: 0 1px 18px rgb(18 5 12 / 0.55);
+}
+
+.veille {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  overflow: hidden;
+  background: #12050c;
+  color: #fff;
+  cursor: pointer;
+  user-select: none;
+}
+.veille::backdrop {
+  background: #12050c;
+}
+.scene {
+  background: #12050c;
+}
+.wall {
+  /* Each column is filled to the bottom, below the screen: no hole in the picture. */
+  column-fill: auto;
+  rotate: -5deg;
+}
+.wall-veil {
+  background: linear-gradient(
+    to bottom,
+    rgb(18 5 12 / 0.2),
+    rgb(18 5 12 / 0.76) 32%,
+    rgb(18 5 12 / 0.76) 68%,
+    rgb(18 5 12 / 0.2)
+  );
+}
+
 /* -- movement -------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -410,6 +496,68 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .veille {
+    animation: appear 900ms ease-out backwards;
+  }
+  .veille[data-leaving='true'] {
+    opacity: 0;
+    transition: opacity 240ms ease-in;
+  }
+  .scene {
+    animation: appear 1800ms ease-in-out backwards;
+  }
+  .rise {
+    animation: rise 1600ms 500ms var(--glide) backwards;
+  }
+  .drift-in {
+    animation: drift-in 12s linear both;
+  }
+  .drift-out {
+    animation: drift-in 12s linear reverse both;
+  }
+  .drift-side {
+    animation: drift-side 12s linear both;
+  }
+  .wall {
+    animation: wall 14s linear both;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 26px;
+    }
+  }
+  @keyframes drift-in {
+    from {
+      scale: 1.02;
+    }
+    to {
+      scale: 1.13;
+    }
+  }
+  @keyframes drift-side {
+    from {
+      scale: 1.12;
+      translate: -2.4% 0;
+    }
+    to {
+      scale: 1.12;
+      translate: 2.4% 0;
+    }
+  }
+  @keyframes wall {
+    from {
+      translate: 0 2%;
+    }
+    to {
+      translate: 0 -7%;
+    }
+  }
   /* Cards arrive one after the other. "backwards" leaves nothing behind once the movement is over. */
   .enter {
     animation: enter 440ms var(--glide) backwards;
