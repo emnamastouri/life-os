@@ -11,6 +11,7 @@ import { store } from '@/data/store';
 import { addDays, duration, mediumDay, period, startOfWeek, toDay } from '@/lib/dates';
 import { tr } from '@/lib/i18n';
 import { occurrencesBetween } from '@/lib/recurrence';
+import { workCount } from '@/lib/labels';
 import { count, money } from '@/lib/text';
 
 const QUESTIONS: { key: 'wins' | 'blockers' | 'focus'; label: string; hint: string }[] = [
@@ -108,7 +109,7 @@ export function Review() {
           <Stat
             label={tr('Enseignement', 'Teaching')}
             value={duration(taught.reduce((sum, row) => sum + row.minutes, 0))}
-            note={count(taught.length, tr('séance notée', 'lesson logged'), tr('séances notées', 'lessons logged'))}
+            note={workCount(taught)}
           />
           <Stat label={tr('Tâches terminées', 'Tasks done')} value={String(finished)} />
           <Stat

@@ -1,8 +1,9 @@
 import { lessonAmount } from '@/data/actions';
 import { useSettings, useTable } from '@/data/hooks';
-import type { PaperNote, StudentRow } from '@/data/schema';
+import type { Fields, PaperNote, StudentRow } from '@/data/schema';
 import { today } from '@/lib/dates';
 import { tr } from '@/lib/i18n';
+import { periodSize } from '@/lib/periods';
 import { distinct } from '@/lib/text';
 import {
   ACTIVITIES,
@@ -13,6 +14,7 @@ import {
   PAPER_STATUSES,
   REVIEW_STAGES,
   STUDENT_KINDS,
+  WORK_KINDS,
   WISH_KINDS,
 } from '@/lib/labels';
 import { BibtexDialog } from './BibtexDialog';
@@ -28,6 +30,7 @@ import { GoalForm, MoveDialog, SpendDialog } from './SavingsDialogs';
 import { TaskDialog } from './TaskDialog';
 import { TimetableDialog } from './TimetableDialog';
 import { toast } from './toast';
+import { WorkDaysDialog } from './WorkDaysDialog';
 
 export function DialogHost() {
   return useDialogs().map((dialog) => (
@@ -67,7 +70,9 @@ function OneDialog({ dialog }: { dialog: OpenDialog }) {
     case 'pay':
       return <PayDialog bill={dialog.row} onClose={onClose} />;
     case 'collect':
-      return <CollectDialog student={dialog.student} onClose={onClose} />;
+      return <CollectDialog student={dialog.student} extras={dialog.extras} onClose={onClose} />;
+    case 'workdays':
+      return <WorkDaysDialog student={dialog.student} onClose={onClose} />;
     case 'milestone':
       return (dialog.row ?? dialog.draft)?.kind === 'submission' ? (
         <SubmissionForm row={dialog.row} draft={dialog.draft} onClose={onClose} />
@@ -242,6 +247,8 @@ function SessionForm({ dialog, onClose }: FormProps<'session'>) {
   );
 }
 
+const hasRhythm = (student: Fields<'students'>): boolean => student.kind === 'institution' && !!student.pay_weeks;
+
 function StudentForm({ dialog, onClose }: FormProps<'student'>) {
   return (
     <RowForm
@@ -285,6 +292,37 @@ function StudentForm({ dialog, onClose }: FormProps<'student'>) {
           when: (v) => v.rate !== null,
         },
         {
+          key: 'pay_weeks',
+          label: tr('Payé après combien de semaines travaillées ?', 'Paid after how many weeks worked?'),
+          type: 'integer',
+          hint: tr(
+            "Laisse vide si l'argent arrive sans rythme fixe.",
+            'Leave empty if the money comes without a fixed rhythm.',
+          ),
+          when: (v) => v.kind === 'institution',
+        },
+        {
+          key: 'day_lessons',
+          label: tr('Séances par jour', 'Lessons a day'),
+          type: 'integer',
+          required: true,
+          when: hasRhythm,
+        },
+        {
+          key: 'week_days',
+          label: tr('Jours travaillés', 'Working days'),
+          type: 'weekdays',
+          hint: (v) => {
+            const size = periodSize(v);
+            if (!size) return undefined;
+            return tr(
+              `Un paiement toutes les ${size} séances. Un jour sans cours ne compte pas.`,
+              `One payment every ${size} lessons. A day without lessons does not count.`,
+            );
+          },
+          when: hasRhythm,
+        },
+        {
           key: 'contact',
           label: 'Contact',
           type: 'text',
@@ -298,6 +336,16 @@ function StudentForm({ dialog, onClose }: FormProps<'student'>) {
         },
         { key: 'active', label: tr('Actif cette année', 'Active this year'), type: 'switch' },
       ]}
+      derive={(values, changed) =>
+        changed === 'pay_weeks' && values.pay_weeks && values.week_days.length === 0
+          ? { week_days: [1, 2, 3, 4, 5] }
+          : {}
+      }
+      prepare={(values) => ({
+        ...values,
+        pay_weeks: hasRhythm(values) && values.week_days.length > 0 ? Math.min(52, values.pay_weeks!) : null,
+        day_lessons: Math.min(12, Math.max(1, values.day_lessons ?? 1)),
+      })}
     />
   );
 }
@@ -323,12 +371,16 @@ function LessonForm({ dialog, onClose }: FormProps<'lesson'>) {
       table="lessons"
       row={dialog.row}
       newId={dialog.id}
-      draft={{ ...draft, amount: lessonAmount(rateOf(draft.student_id), draft.minutes ?? 60) }}
+      draft={{
+        ...draft,
+        amount:
+          (draft.kind ?? 'lesson') === 'lesson' ? lessonAmount(rateOf(draft.student_id), draft.minutes ?? 60) : null,
+      }}
       onClose={onClose}
       titles={{
-        create: tr('Séance faite', 'Lesson done'),
-        edit: tr('Modifier la séance', 'Edit lesson'),
-        removed: tr('Séance supprimée', 'Lesson deleted'),
+        create: tr('Séance ou travail fait', 'Lesson or work done'),
+        edit: tr('Modifier', 'Edit'),
+        removed: tr('Travail supprimé', 'Work deleted'),
       }}
       fields={[
         {
@@ -338,6 +390,7 @@ function LessonForm({ dialog, onClose }: FormProps<'lesson'>) {
           options: byName(choices),
           required: true,
         },
+        { key: 'kind', label: 'Type', type: 'choice', options: WORK_KINDS },
         { key: 'date', label: 'Date', type: 'date', required: true, half: true },
         {
           key: 'minutes',
@@ -371,20 +424,42 @@ function LessonForm({ dialog, onClose }: FormProps<'lesson'>) {
           type: 'amount',
           showZero: true,
           hint: tr(
-            'Sinon laisse vide : tu noteras la somme en la recevant. 0 = séance offerte.',
-            'Otherwise leave empty: you will note the amount when you receive it. 0 = free lesson.',
+            'Sinon laisse vide : tu noteras la somme en la recevant. 0 = offert.',
+            'Otherwise leave empty: you will note the amount when you receive it. 0 = free.',
           ),
         },
-        { key: 'topic', label: tr('Vu pendant la séance', 'Covered in the lesson'), type: 'long' },
-        { key: 'next_step', label: tr('À préparer pour la prochaine fois', 'To prepare for next time'), type: 'long' },
+        {
+          key: 'topic',
+          label: tr('Vu pendant la séance', 'Covered in the lesson'),
+          type: 'long',
+          when: (v) => v.kind === 'lesson',
+        },
+        {
+          key: 'next_step',
+          label: tr('À préparer pour la prochaine fois', 'To prepare for next time'),
+          type: 'long',
+          when: (v) => v.kind === 'lesson',
+        },
+        {
+          key: 'topic',
+          label: tr('Précisions', 'Details'),
+          type: 'long',
+          placeholder: tr('Groupe, module, tâche demandée', 'Group, course, what was asked'),
+          when: (v) => v.kind !== 'lesson',
+        },
       ]}
       derive={(values, changed) => {
-        const rate = lessonAmount(rateOf(values.student_id), values.minutes ?? 0);
+        // The usual rate is the one of the lessons: an exam or online work is often paid differently.
+        const rate = values.kind === 'lesson' ? lessonAmount(rateOf(values.student_id), values.minutes ?? 0) : null;
+        if (changed === 'kind') return rateOf(values.student_id)?.rate ? { amount: rate } : {};
         if (changed === 'student_id') return { ...usual(values.student_id), amount: rate };
         // Without a rate, an amount typed by hand stays as it is.
         return changed === 'minutes' && rate !== null ? { amount: rate } : {};
       }}
-      onSaved={(_, isNew) => isNew && toast(tr('Séance enregistrée', 'Lesson saved'))}
+      onSaved={({ kind }, isNew) =>
+        isNew &&
+        toast(kind === 'lesson' ? tr('Séance enregistrée', 'Lesson saved') : tr('Travail enregistré', 'Work saved'))
+      }
     />
   );
 }

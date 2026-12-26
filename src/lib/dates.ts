@@ -105,6 +105,9 @@ export const shortMonth = format({ month: 'short' });
 /** "jeu." */
 export const shortWeekday = format({ weekday: 'short' });
 
+/** "lun." for 1, "dim." for 7. The 1st of January 2024 was a Monday. */
+export const weekdayName = (number: number): string => shortWeekday(addDays('2024-01-01', number - 1));
+
 /** "aujourd'hui", "demain", "hier", "lundi", or a short date. */
 export function relativeDay(day: Day, reference: Day = today()): string {
   const gap = daysBetween(reference, day);

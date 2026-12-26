@@ -2,6 +2,7 @@ import { Eye, EyeOff, Star, X } from 'lucide-react';
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { useSettings } from '@/data/hooks';
 import type { Priority } from '@/data/schema';
+import { weekdayName } from '@/lib/dates';
 import { tr } from '@/lib/i18n';
 import { PRIORITIES } from '@/lib/labels';
 import { parseAmount } from '@/lib/text';
@@ -115,6 +116,33 @@ export function Choice<T extends string | number>({
           {option.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Several days of the week, 1 = Monday. */
+export function WeekdaysInput({ value, onChange }: { value: number[]; onChange: (value: number[]) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {[1, 2, 3, 4, 5, 6, 7].map((day) => {
+        const isOn = value.includes(day);
+        return (
+          <button
+            key={day}
+            type="button"
+            aria-pressed={isOn}
+            onClick={() => onChange(isOn ? value.filter((other) => other !== day) : [...value, day].sort())}
+            className={cx(
+              'min-h-10 min-w-11 rounded-full border px-2.5 text-sm font-semibold transition-[background-color,border-color,color,scale] duration-200 active:scale-95 sm:min-h-9',
+              isOn
+                ? 'border-accent bg-accent-soft text-accent'
+                : 'border-line-strong text-ink-2 hover:border-ink-3 hover:text-ink',
+            )}
+          >
+            {weekdayName(day)}
+          </button>
+        );
+      })}
     </div>
   );
 }

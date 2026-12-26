@@ -48,6 +48,10 @@ create table if not exists public.students (
   contact     text        not null default '',
   notes       text        not null default '',
   active      boolean     not null default true,
+  -- Some institutions pay after a number of weeks really worked: weeks, days of the week, lessons a day.
+  pay_weeks   smallint    check (pay_weeks between 1 and 52),
+  week_days   jsonb       not null default '[]',
+  day_lessons smallint    not null default 1 check (day_lessons between 1 and 12),
   primary key (user_id, id)
 );
 
@@ -235,6 +239,7 @@ create table if not exists public.lessons (
   synced_at      timestamptz    not null default now(),
   deleted        boolean        not null default false,
   student_id     uuid           not null,
+  kind           text           not null default 'lesson' check (kind in ('lesson', 'exam', 'online')),
   date           date           not null,
   minutes        integer        not null default 60 check (minutes >= 0),
   subject        text           not null default '',
@@ -381,7 +386,13 @@ alter table public.lessons
   add column if not exists subject text not null default '',
   add column if not exists place text not null default '',
   alter column amount drop not null,
-  alter column amount drop default;
+  alter column amount drop default,
+  add column if not exists kind text not null default 'lesson' check (kind in ('lesson', 'exam', 'online'));
+
+alter table public.students
+  add column if not exists pay_weeks smallint check (pay_weeks between 1 and 52),
+  add column if not exists week_days jsonb not null default '[]',
+  add column if not exists day_lessons smallint not null default 1 check (day_lessons between 1 and 12);
 
 -- ---------------------------------------------------------------------------
 -- Sync: the most recent change wins, and the server dates every write

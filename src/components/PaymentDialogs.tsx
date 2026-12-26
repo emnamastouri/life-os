@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { moveSavings, nextDueDate, payBill, recordPayment } from '@/data/actions';
 import { useSettings, useTable } from '@/data/hooks';
-import type { BillRow, StudentRow } from '@/data/schema';
-import { duration, fullDay, mediumDay, today } from '@/lib/dates';
+import type { BillRow, LessonRow, StudentRow } from '@/data/schema';
+import { duration, fullDay, mediumDay, period, today } from '@/lib/dates';
 import { tr } from '@/lib/i18n';
-import { isUnpaid } from '@/lib/labels';
+import { isUnpaid, WORK_KINDS, workCount } from '@/lib/labels';
+import { currentPeriod } from '@/lib/periods';
 import { money, roundMoney } from '@/lib/text';
 import { Dialog } from './Dialog';
 import { AmountInput, Field } from './fields';
@@ -61,22 +62,47 @@ export function PayDialog({ bill, onClose }: { bill: BillRow; onClose: () => voi
   );
 }
 
+/**
+ * What a sum probably pays for. An institution with a rhythm pays one period at a time, and the rest separately.
+ * Otherwise, everything that is waiting.
+ */
+function paidWith(student: StudentRow | undefined, waiting: LessonRow[], extras: boolean): string[] {
+  const period = student && currentPeriod(student, waiting);
+  const other = waiting.filter((lesson) => lesson.kind !== 'lesson');
+  const rows = !period ? waiting : extras || period.lessons.length === 0 ? other : period.lessons;
+  return rows.map((lesson) => lesson.id);
+}
+
+/** Beyond this, the list is folded: checking 40 lines one by one is rarely needed. */
+const LONG_LIST = 8;
+
 /** A sum was received: how much, from whom, and which lessons it pays for. */
-export function CollectDialog({ student, onClose }: { student?: StudentRow; onClose: () => void }) {
+export function CollectDialog({
+  student,
+  extras = false,
+  onClose,
+}: {
+  student?: StudentRow;
+  extras?: boolean;
+  onClose: () => void;
+}) {
   const { currency } = useSettings();
   const students = useTable('students');
   const [studentId, setStudentId] = useState(student?.id ?? '');
   const lessons = useTable('lessons')
     .filter((lesson) => lesson.student_id === studentId && isUnpaid(lesson))
     .sort((a, b) => a.date.localeCompare(b.date));
-  const [skipped, setSkipped] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const [isListOpen, setListOpen] = useState(false);
   const [date, setDate] = useState(today());
   const [typed, setTyped] = useState<number | null | undefined>(undefined);
   const goals = useTable('savings_goals').filter((goal) => goal.status === 'open');
   const [goalId, setGoalId] = useState('');
   const [aside, setAside] = useState<number | null>(null);
 
-  const chosen = lessons.filter((lesson) => !skipped.includes(lesson.id));
+  const payer = students.find((candidate) => candidate.id === studentId);
+  const paid = picked ?? paidWith(payer, lessons, extras);
+  const chosen = lessons.filter((lesson) => paid.includes(lesson.id));
   const minutes = chosen.reduce((sum, lesson) => sum + lesson.minutes, 0);
   // When every amount is known, the total is proposed. What the person types always wins.
   const known = chosen.length > 0 && chosen.every((lesson) => lesson.amount !== null);
@@ -85,7 +111,6 @@ export function CollectDialog({ student, onClose }: { student?: StudentRow; onCl
   const goal = goals.find((candidate) => candidate.id === goalId);
   const isAsideRight = !goal || (aside !== null && aside > 0 && aside <= (amount ?? 0));
   const isValid = amount !== null && amount > 0 && studentId !== '' && date !== '' && isAsideRight;
-  const payer = students.find((candidate) => candidate.id === studentId);
 
   return (
     <Dialog
@@ -122,7 +147,7 @@ export function CollectDialog({ student, onClose }: { student?: StudentRow; onCl
                 value={studentId}
                 onChange={(event) => {
                   setStudentId(event.target.value);
-                  setSkipped([]);
+                  setPicked(null);
                 }}
               >
                 <option value="">{tr('Choisir…', 'Choose…')}</option>
@@ -164,34 +189,52 @@ export function CollectDialog({ student, onClose }: { student?: StudentRow; onCl
         {studentId !== '' && lessons.length === 0 && (
           <p className="col-span-2 text-ink-2">
             {tr(
-              'Aucune séance en attente de paiement. La somme sera simplement ajoutée aux revenus.',
-              'No lesson is waiting for payment. The amount will simply be added to your income.',
+              'Aucun travail en attente de paiement. La somme sera simplement ajoutée aux revenus.',
+              'No work is waiting for payment. The amount will simply be added to your income.',
             )}
           </p>
         )}
         {lessons.length > 0 && (
           <fieldset className="col-span-2">
             <legend className="text-sm font-medium text-ink-2">
-              {tr('Séances payées avec cette somme', 'Lessons paid with this amount')}
+              {tr('Payé avec cette somme', 'Paid with this amount')}
             </legend>
-            <ul className="divide-y divide-line">
+            {lessons.length > LONG_LIST && (
+              <div className="flex items-center justify-between gap-3 py-1">
+                <p>
+                  {workCount(chosen)}
+                  {chosen.length > 0 && (
+                    <span className="block text-sm text-ink-2">{period(chosen[0]!.date, chosen.at(-1)!.date)}</span>
+                  )}
+                </p>
+                <Button small aria-expanded={isListOpen} onClick={() => setListOpen(!isListOpen)}>
+                  {isListOpen ? tr('Replier', 'Hide') : tr('Choisir', 'Choose')}
+                </Button>
+              </div>
+            )}
+            <ul className="divide-y divide-line" hidden={lessons.length > LONG_LIST && !isListOpen}>
               {lessons.map((lesson) => (
                 <li key={lesson.id}>
                   <label className="flex min-h-12 cursor-pointer items-center gap-3 py-1">
                     <input
                       type="checkbox"
                       className="size-5 accent-(--accent)"
-                      checked={!skipped.includes(lesson.id)}
+                      checked={paid.includes(lesson.id)}
                       onChange={(event) =>
-                        setSkipped((before) =>
-                          event.target.checked ? before.filter((id) => id !== lesson.id) : [...before, lesson.id],
-                        )
+                        setPicked(event.target.checked ? [...paid, lesson.id] : paid.filter((id) => id !== lesson.id))
                       }
                     />
                     <span className="min-w-0 flex-1">
                       {mediumDay(lesson.date)}{' '}
                       <span className="text-ink-2">
-                        {[duration(lesson.minutes), lesson.subject, lesson.place].filter(Boolean).join(', ')}
+                        {[
+                          lesson.kind !== 'lesson' && WORK_KINDS[lesson.kind],
+                          duration(lesson.minutes),
+                          lesson.subject,
+                          lesson.place,
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
                       </span>
                     </span>
                     {lesson.amount !== null && <span className="font-medium">{money(lesson.amount, currency)}</span>}

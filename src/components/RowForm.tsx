@@ -17,6 +17,7 @@ import {
   Stars,
   Switch,
   TagsInput,
+  WeekdaysInput,
 } from './fields';
 import { removeWithUndo } from './toast';
 import { Button } from './ui';
@@ -38,7 +39,8 @@ export interface FieldDef<T extends TableName> {
     | 'stars'
     | 'domain'
     | 'priority'
-    | 'switch';
+    | 'switch'
+    | 'weekdays';
   /** For choice and select. */
   options?: Record<string, string> | Category[];
   /** For select: name of the "nothing" choice, saved as null. */
@@ -51,7 +53,7 @@ export interface FieldDef<T extends TableName> {
   /** Words already used, offered while typing. */
   suggestions?: string[];
   placeholder?: string;
-  hint?: string;
+  hint?: string | ((values: Fields<T>) => string | undefined);
   half?: boolean;
   /** Hide the field when it makes no sense with the other values. */
   when?: (values: Fields<T>) => boolean;
@@ -167,6 +169,7 @@ export function RowForm<T extends TableName>(props: Props<T>) {
           <OneField
             key={field.key}
             field={field as unknown as FieldDef<TableName>}
+            hint={typeof field.hint === 'function' ? field.hint(values) : field.hint}
             value={values[field.key]}
             error={errors[field.key]}
             autoFocus={index === firstTyped && !row}
@@ -181,12 +184,14 @@ export function RowForm<T extends TableName>(props: Props<T>) {
 
 function OneField({
   field,
+  hint,
   value,
   error,
   autoFocus,
   onChange,
 }: {
   field: FieldDef<TableName>;
+  hint?: string;
   value: unknown;
   error?: string;
   autoFocus: boolean;
@@ -218,6 +223,13 @@ function OneField({
           <Stars value={value as number | null} onChange={onChange} />
         </GroupField>
       );
+    case 'weekdays':
+      return (
+        <GroupField label={field.label} className={span}>
+          <WeekdaysInput value={value as number[]} onChange={onChange} />
+          {hint && <p className="mt-1.5 text-sm text-ink-2">{hint}</p>}
+        </GroupField>
+      );
     case 'switch':
       return (
         <div className={span}>
@@ -226,7 +238,7 @@ function OneField({
       );
     default:
       return (
-        <Field label={field.label} hint={field.hint} error={error} className={span}>
+        <Field label={field.label} hint={hint} error={error} className={span}>
           {(control) => {
             switch (field.type) {
               case 'long':

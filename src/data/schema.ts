@@ -174,10 +174,20 @@ export interface StudentRow extends BaseRow {
   contact: string;
   notes: string;
   active: boolean;
+  /** Paid after this number of weeks really worked. Null when the money comes without a fixed rhythm. */
+  pay_weeks: number | null;
+  /** Days taught in a full week, 1 = Monday. */
+  week_days: number[];
+  /** Lessons on each of these days. */
+  day_lessons: number;
 }
+
+/** What was done: only lessons count towards a paid period (see lib/periods.ts). */
+export type WorkKind = 'lesson' | 'exam' | 'online';
 
 export interface LessonRow extends BaseRow {
   student_id: string;
+  kind: WorkKind;
   date: Day;
   minutes: number;
   subject: string;
@@ -383,6 +393,9 @@ export const SPECS: { [T in TableName]: Record<keyof Fields<T>, FieldSpec> } = {
     contact: text(),
     notes: text(),
     active: bool(true),
+    pay_weeks: intOrNull(1, 52),
+    week_days: list,
+    day_lessons: int(1, 1, 12),
   },
   events: {
     title: text(),
@@ -476,6 +489,7 @@ export const SPECS: { [T in TableName]: Record<keyof Fields<T>, FieldSpec> } = {
   },
   lessons: {
     student_id: uuid,
+    kind: oneOf('lesson', 'exam', 'online'),
     date: day,
     minutes: int(60),
     subject: text(),

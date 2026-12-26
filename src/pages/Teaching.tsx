@@ -9,9 +9,11 @@ import type { LessonRow, StudentRow } from '@/data/schema';
 import { capitalize, duration, mediumDay, monthOf, monthYear } from '@/lib/dates';
 import { earnedByLesson, hourlyRates } from '@/lib/earnings';
 import { tr } from '@/lib/i18n';
-import { isUnpaid, STUDENT_KINDS } from '@/lib/labels';
+import { isUnpaid, STUDENT_KINDS, WORK_KINDS, workCount } from '@/lib/labels';
+import { periodSize } from '@/lib/periods';
 import { count, money } from '@/lib/text';
 import { useTab } from '@/lib/useTab';
+import { PeriodPanel } from './teaching/Periods';
 
 const TABS = ['seances', 'fiches'] as const;
 
@@ -32,7 +34,7 @@ export function Teaching() {
               {tr('Somme reçue', 'Payment')}
             </Button>
             <Button look="primary" icon={Plus} onClick={() => openDialog({ kind: 'lesson' })}>
-              {tr('Séance faite', 'Lesson done')}
+              {tr('Séance ou travail', 'Lesson or work')}
             </Button>
           </>
         )}
@@ -79,13 +81,18 @@ function Lessons({ students }: { students: StudentRow[] }) {
   const transactions = useTable('transactions');
   const [limit, setLimit] = useState(3);
 
-  const { month, received, unpaid, months, earned } = useMemo(() => {
+  const { month, received, unpaid, unpaidRows, periods, months, earned } = useMemo(() => {
     const byMonth = new Map<string, LessonRow[]>();
     const waiting = new Map<string, LessonRow[]>();
+    // The lessons of an institution that pays by period have their own panel.
+    const withPeriod = students.filter((student) => periodSize(student) > 0);
+    const isInPeriod = (lesson: LessonRow): boolean =>
+      lesson.kind === 'lesson' && withPeriod.some((student) => student.id === lesson.student_id);
     for (const lesson of [...lessons].sort((a, b) => b.date.localeCompare(a.date))) {
       const key = monthOf(lesson.date);
       byMonth.set(key, [...(byMonth.get(key) ?? []), lesson]);
-      if (isUnpaid(lesson)) waiting.set(lesson.student_id, [...(waiting.get(lesson.student_id) ?? []), lesson]);
+      if (isUnpaid(lesson) && !isInPeriod(lesson))
+        waiting.set(lesson.student_id, [...(waiting.get(lesson.student_id) ?? []), lesson]);
     }
     return {
       month: byMonth.get(monthOf(today)) ?? [],
@@ -95,30 +102,41 @@ function Lessons({ students }: { students: StudentRow[] }) {
       unpaid: [...waiting]
         .map(([id, rows]) => ({ student: students.find((student) => student.id === id), rows }))
         .sort((a, b) => b.rows.length - a.rows.length),
+      unpaidRows: lessons.filter(isUnpaid),
+      periods: withPeriod.filter(
+        ({ id, active }) =>
+          active || lessons.some((lesson) => lesson.student_id === id && isUnpaid(lesson) && isInPeriod(lesson)),
+      ),
       months: [...byMonth],
       earned: earnedByLesson(lessons, transactions),
     };
   }, [lessons, students, transactions, today]);
-
-  const unpaidRows = unpaid.flatMap((item) => item.rows);
 
   return (
     <div className="grid gap-5">
       <Feature>
         <div className="flex flex-wrap gap-x-14 gap-y-4 p-5 sm:p-6">
           <Stat
-            label={tr('Séances ce mois-ci', 'Lessons this month')}
-            value={String(month.length)}
-            note={month.length > 0 ? duration(totalMinutes(month)) : undefined}
+            label={tr('Fait ce mois-ci', 'Done this month')}
+            value={duration(totalMinutes(month))}
+            note={month.length > 0 ? workCount(month) : undefined}
           />
           <Stat label={tr('Reçu ce mois-ci', 'Received this month')} value={money(received, currency)} />
           <Stat
-            label={tr('Pas encore payées', 'Not paid yet')}
-            value={String(unpaidRows.length)}
-            note={unpaidRows.length > 0 ? duration(totalMinutes(unpaidRows)) : undefined}
+            label={tr('Pas encore payé', 'Not paid yet')}
+            value={duration(totalMinutes(unpaidRows))}
+            note={unpaidRows.length > 0 ? workCount(unpaidRows) : undefined}
           />
         </div>
       </Feature>
+
+      {periods.length > 0 && (
+        <div className={periods.length > 1 ? 'grid gap-5 lg:grid-cols-2' : undefined}>
+          {periods.map((student) => (
+            <PeriodPanel key={student.id} student={student} lessons={lessons} />
+          ))}
+        </div>
+      )}
 
       {unpaid.length > 0 && (
         <Panel title={tr('En attente de paiement', 'Waiting for payment')}>
@@ -130,7 +148,7 @@ function Lessons({ students }: { students: StudentRow[] }) {
                 meta={
                   <>
                     <span>
-                      {count(rows.length, tr('séance', 'lesson'))}, {duration(totalMinutes(rows))}
+                      {workCount(rows)}, {duration(totalMinutes(rows))}
                     </span>
                     <span>
                       {tr('depuis le ', 'since ')}
@@ -149,7 +167,7 @@ function Lessons({ students }: { students: StudentRow[] }) {
                       </span>
                     )}
                     {student && (
-                      <Button small onClick={() => openDialog({ kind: 'collect', student })}>
+                      <Button small onClick={() => openDialog({ kind: 'collect', student, extras: true })}>
                         {tr('Somme reçue', 'Payment received')}
                       </Button>
                     )}
@@ -167,8 +185,8 @@ function Lessons({ students }: { students: StudentRow[] }) {
         <Panel className="pt-4">
           <Empty>
             {tr(
-              "Aucune séance notée. Utilise « Séance faite », ou « Noter la séance » à côté d'un cours sur la page Aujourd'hui.",
-              'No lesson logged. Use “Lesson done”, or “Log lesson” next to a class on the Today page.',
+              "Rien de noté. Utilise « Séance ou travail », ou « Noter la séance » à côté d'un cours sur la page Aujourd'hui.",
+              'Nothing logged. Use “Lesson or work”, or “Log lesson” next to a class on the Today page.',
             )}
           </Empty>
         </Panel>
@@ -179,19 +197,7 @@ function Lessons({ students }: { students: StudentRow[] }) {
             title={capitalize(monthYear(`${key}-01`))}
             action={<span className="text-sm text-ink-2">{duration(totalMinutes(rows))}</span>}
           >
-            <ul className="pb-1">
-              {rows.map((lesson) => (
-                <LessonItem
-                  key={lesson.id}
-                  lesson={lesson}
-                  name={
-                    students.find((student) => student.id === lesson.student_id)?.name ??
-                    tr('Fiche supprimée', 'Record deleted')
-                  }
-                  earned={earned.get(lesson.id)}
-                />
-              ))}
-            </ul>
+            <MonthRows rows={rows} students={students} earned={earned} />
           </Panel>
         ))
       )}
@@ -201,6 +207,44 @@ function Lessons({ students }: { students: StudentRow[] }) {
         </Button>
       )}
     </div>
+  );
+}
+
+/** Two lessons a day fill a month quickly: the older ones wait behind a button. */
+const FIRST_ROWS = 12;
+
+function MonthRows({
+  rows,
+  students,
+  earned,
+}: {
+  rows: LessonRow[];
+  students: StudentRow[];
+  earned: Map<string, number>;
+}) {
+  const [isOpen, setOpen] = useState(false);
+  const shown = isOpen || rows.length <= FIRST_ROWS + 2 ? rows : rows.slice(0, FIRST_ROWS);
+  return (
+    <>
+      <ul className="pb-1">
+        {shown.map((lesson) => (
+          <LessonItem
+            key={lesson.id}
+            lesson={lesson}
+            name={
+              students.find((student) => student.id === lesson.student_id)?.name ??
+              tr('Fiche supprimée', 'Record deleted')
+            }
+            earned={earned.get(lesson.id)}
+          />
+        ))}
+      </ul>
+      {shown.length < rows.length && (
+        <Button look="quiet" small className="mx-2 mb-3 sm:mx-3" onClick={() => setOpen(true)}>
+          {tr(`Voir les ${rows.length - shown.length} autres`, `Show the other ${rows.length - shown.length}`)}
+        </Button>
+      )}
+    </>
   );
 }
 
@@ -214,6 +258,7 @@ function LessonItem({ lesson, name, earned }: { lesson: LessonRow; name: string;
       onOpen={() => openDialog({ kind: 'lesson', row: lesson })}
       meta={
         <>
+          {lesson.kind !== 'lesson' && <span className="text-ink">{WORK_KINDS[lesson.kind]}</span>}
           <span>{mediumDay(lesson.date)}</span>
           <span>{duration(lesson.minutes)}</span>
           {(lesson.subject || lesson.place) && <span>{[lesson.subject, lesson.place].filter(Boolean).join(', ')}</span>}
@@ -258,6 +303,7 @@ const RATE_VIEWS = [
   { value: 'subject', label: tr('Matière', 'Subject') },
   { value: 'place', label: tr('Lieu', 'Place') },
   { value: 'student', label: tr('Élève', 'Student') },
+  { value: 'kind', label: 'Type' },
 ] as const;
 
 /** Prices are agreed case by case: this shows what an hour really brings, to decide the next one. */
@@ -272,9 +318,13 @@ function Rates({
 }) {
   const { currency } = useSettings();
   const [view, setView] = useState<(typeof RATE_VIEWS)[number]['value']>('subject');
-  const rates = hourlyRates(lessons, earned, (lesson) =>
-    view === 'student' ? (students.find((student) => student.id === lesson.student_id)?.name ?? '') : lesson[view],
-  );
+  // An exam does not say what a subject or a place is worth: those two views only compare lessons.
+  const compared =
+    view === 'subject' || view === 'place' ? lessons.filter((lesson) => lesson.kind === 'lesson') : lessons;
+  const rates = hourlyRates(compared, earned, (lesson) => {
+    if (view === 'student') return students.find((student) => student.id === lesson.student_id)?.name ?? '';
+    return view === 'kind' ? WORK_KINDS[lesson.kind] : lesson[view];
+  });
   const best = rates[0]?.perHour ?? 1;
   return (
     <Panel
@@ -295,7 +345,12 @@ function Rates({
             <li key={rate.label}>
               <p className="flex flex-wrap justify-between gap-x-3">
                 <span>
-                  {rate.label} <span className="text-sm text-ink-2">{count(rate.lessons, tr('séance', 'lesson'))}</span>
+                  {rate.label}{' '}
+                  <span className="text-sm text-ink-2">
+                    {view === 'subject' || view === 'place'
+                      ? count(rate.lessons, tr('séance', 'lesson'))
+                      : tr(`${rate.lessons} fois`, `${rate.lessons} times`)}
+                  </span>
                 </span>
                 <span className="font-medium">{money(Math.round(rate.perHour * 10) / 10, currency)}</span>
               </p>
@@ -348,6 +403,14 @@ function Students({ students }: { students: StudentRow[] }) {
                           {student.rate_unit === 'hour' ? tr("de l'heure", 'an hour') : tr('la séance', 'a lesson')}
                         </span>
                       )}
+                      {periodSize(student) > 0 && (
+                        <span>
+                          {tr(
+                            `payé toutes les ${count(student.pay_weeks!, 'semaine')}`,
+                            `paid every ${count(student.pay_weeks!, 'week')}`,
+                          )}
+                        </span>
+                      )}
                       {next && (
                         <span className="text-ink">
                           {tr('Prochaine fois : ', 'Next time: ')}
@@ -358,14 +421,20 @@ function Students({ students }: { students: StudentRow[] }) {
                   }
                   end={
                     <>
-                      <span className="text-sm text-ink-2 max-sm:hidden">
-                        {count(own.length, tr('séance', 'lesson'))}
-                      </span>
-                      {student.active && (
-                        <Button small onClick={() => openDialog({ kind: 'lesson', draft: { student_id: student.id } })}>
-                          {tr('Séance faite', 'Lesson done')}
-                        </Button>
-                      )}
+                      <span className="text-sm text-ink-2 max-sm:hidden">{workCount(own)}</span>
+                      {student.active &&
+                        (periodSize(student) > 0 ? (
+                          <Button small onClick={() => openDialog({ kind: 'workdays', student })}>
+                            {tr('Noter mes séances', 'Log my lessons')}
+                          </Button>
+                        ) : (
+                          <Button
+                            small
+                            onClick={() => openDialog({ kind: 'lesson', draft: { student_id: student.id } })}
+                          >
+                            {tr('Séance faite', 'Lesson done')}
+                          </Button>
+                        ))}
                     </>
                   }
                 />

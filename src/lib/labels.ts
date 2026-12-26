@@ -14,8 +14,10 @@ import type {
   SectionStatus,
   StudentRow,
   WishRow,
+  WorkKind,
 } from '@/data/schema';
 import { tr } from './i18n';
+import { count } from './text';
 
 /** The French wording of every stored code, in the order shown to the person. */
 
@@ -143,6 +145,24 @@ export const STUDENT_KINDS: Record<StudentRow['kind'], string> = {
   online: tr('Cours en ligne', 'Online lesson'),
   institution: tr('Établissement', 'Institution'),
 };
+
+export const WORK_KINDS: Record<WorkKind, string> = {
+  lesson: tr('Séance', 'Lesson'),
+  exam: tr("Surveillance d'examen", 'Exam supervision'),
+  online: tr('Travail en ligne', 'Online work'),
+};
+
+/** "12 séances, 1 surveillance", "12 lessons, 1 exam" */
+export function workCount(rows: { kind: WorkKind }[]): string {
+  const of = (kind: WorkKind): number => rows.filter((row) => row.kind === kind).length;
+  const parts = [
+    of('exam') > 0 && count(of('exam'), tr('surveillance', 'exam')),
+    of('online') > 0 &&
+      count(of('online'), tr('travail en ligne', 'online job'), tr('travaux en ligne', 'online jobs')),
+  ].filter(Boolean);
+  const lessons = count(of('lesson'), tr('séance', 'lesson'));
+  return (of('lesson') > 0 || parts.length === 0 ? [lessons, ...parts] : parts).join(', ');
+}
 
 export const WISH_KINDS: Record<WishRow['kind'], string> = {
   buy: tr('Acheter', 'Buy'),

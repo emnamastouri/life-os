@@ -1,5 +1,5 @@
 import { addMonths } from '@/lib/dates';
-import { tr } from '@/lib/i18n';
+import { workCount } from '@/lib/labels';
 import { roundMoney } from '@/lib/text';
 import { SETTINGS_ID, readSettings } from './defaults';
 import { deriveId } from './ids';
@@ -94,6 +94,32 @@ export function lessonAmount(student: StudentRow | undefined, minutes: number): 
 
 export const lessonIdFor = (event: EventRow, date: Day): string => deriveId('lesson', event.id, date);
 
+/**
+ * Log the lessons of several days at once, for an institution with a regular rhythm.
+ * The ids depend on the day: two devices that fill the same day offline do not count it twice.
+ */
+export function logLessons(
+  student: StudentRow,
+  days: { date: Day; lessons: number }[],
+  common: { minutes: number; subject: string; place: string },
+): Undo {
+  const ids: string[] = [];
+  for (const { date, lessons } of days) {
+    for (let n = 1, left = lessons; left > 0; n++) {
+      const id = deriveId('regular-lesson', student.id, date, String(n));
+      if (store.get('lessons', id)) continue;
+      store.create(
+        'lessons',
+        { ...common, student_id: student.id, date, amount: lessonAmount(student, common.minutes) },
+        id,
+      );
+      ids.push(id);
+      left--;
+    }
+  }
+  return () => store.removeMany('lessons', ids);
+}
+
 /** Record a sum received, and the lessons it pays for. There may be none: a payment in advance, for example. */
 export function recordPayment(student: StudentRow, lessons: LessonRow[], paid: { amount: number; date: Day }): Undo {
   const income = store.create('transactions', {
@@ -101,10 +127,7 @@ export function recordPayment(student: StudentRow, lessons: LessonRow[], paid: {
     kind: 'income',
     amount: roundMoney(paid.amount),
     category: student.kind === 'institution' ? 'university' : student.kind,
-    label:
-      lessons.length > 1
-        ? tr(`${student.name} (${lessons.length} séances)`, `${student.name} (${lessons.length} lessons)`)
-        : student.name,
+    label: lessons.length > 1 ? `${student.name} (${workCount(lessons)})` : student.name,
     student_id: student.id,
   });
   for (const lesson of lessons) {

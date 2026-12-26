@@ -148,7 +148,7 @@ export function TimetableDialog({ onClose }: { onClose: () => void }) {
               <CourseLine
                 key={line.id}
                 line={line}
-                name={`cours ${index + 1}`}
+                name={tr(`cours ${index + 1}`, `class ${index + 1}`)}
                 onChange={(patch) => change(line.id, patch)}
                 onRemove={() => setLines(lines.length > 1 ? lines.filter((other) => other.id !== line.id) : [blank()])}
               />

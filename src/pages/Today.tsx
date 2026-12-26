@@ -8,7 +8,7 @@ import { openDialog } from '@/components/dialogs';
 import { BillItem, MeetingItem, MilestoneItem, TaskItem } from '@/components/items';
 import { openLessonFor, previousLesson } from '@/components/lessons';
 import { Sky } from '@/components/Sky';
-import { Badge, Button, cx, DomainTag, Empty, Panel, Ring, useDomains } from '@/components/ui';
+import { Badge, Button, cx, DomainTag, Empty, Panel, Ring, Row, useDomains } from '@/components/ui';
 import {
   capitalize,
   daysBetween,
@@ -23,7 +23,8 @@ import {
 } from '@/lib/dates';
 import { holidayOn } from '@/lib/holidays';
 import { tr } from '@/lib/i18n';
-import { isOpenMilestone, isUnpaid } from '@/lib/labels';
+import { isOpenMilestone, isUnpaid, workCount } from '@/lib/labels';
+import { currentPeriod } from '@/lib/periods';
 import { placeSideBySide } from '@/lib/layout';
 import { isOn, occurrencesBetween, type Occurrence } from '@/lib/recurrence';
 import { count, money, safeUrl } from '@/lib/text';
@@ -37,6 +38,7 @@ export function Today() {
   const bills = useTable('bills');
   const milestones = useTable('milestones');
   const lessons = useTable('lessons');
+  const students = useTable('students');
   const meetings = useTable('meetings');
   const reviews = useTable('reviews');
 
@@ -64,6 +66,7 @@ export function Today() {
 
   const unpaid = lessons.filter(isUnpaid);
   const known = unpaid.every((lesson) => lesson.amount !== null);
+  const duePeriods = students.filter((student) => currentPeriod(student, unpaid)?.isOver);
   const owed = unpaid.reduce((sum, lesson) => sum + (lesson.amount ?? 0), 0);
   const holiday = settings.show_holidays ? holidayOn(today) : null;
   const week = startOfWeek(today);
@@ -184,16 +187,33 @@ export function Today() {
 
           {unpaid.length > 0 && (
             <Panel title={tr('En attente de paiement', 'Waiting for payment')}>
+              {duePeriods.length > 0 && (
+                <ul className="pb-3">
+                  {duePeriods.map((student) => (
+                    <Row
+                      key={student.id}
+                      title={student.name}
+                      meta={tr(
+                        `${count(student.pay_weeks!, 'semaine terminée', 'semaines terminées')}, paiement à demander`,
+                        `${count(student.pay_weeks!, 'week')} completed, payment due`,
+                      )}
+                      end={
+                        <Button small onClick={() => openDialog({ kind: 'collect', student })}>
+                          {tr('Somme reçue', 'Payment received')}
+                        </Button>
+                      }
+                    />
+                  ))}
+                </ul>
+              )}
               <p className="flex items-baseline justify-between gap-3 px-4 pb-5 sm:px-5">
                 <span>
                   <strong className="wide text-2xl font-semibold">
-                    {count(unpaid.length, tr('séance', 'lesson'))}
-                  </strong>
-                  <span className="text-ink-2">
                     {known
-                      ? tr(` pour ${money(owed, settings.currency)}`, ` for ${money(owed, settings.currency)}`)
-                      : `, ${duration(unpaid.reduce((sum, lesson) => sum + lesson.minutes, 0))}`}
-                  </span>
+                      ? money(owed, settings.currency)
+                      : duration(unpaid.reduce((sum, lesson) => sum + lesson.minutes, 0))}
+                  </strong>
+                  <span className="block text-ink-2">{workCount(unpaid)}</span>
                 </span>
                 <Link to="/enseignement" className="font-medium text-accent hover:underline">
                   {tr('Voir', 'See')}

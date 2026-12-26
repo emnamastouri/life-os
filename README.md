@@ -143,6 +143,14 @@ Sur Android, le menu **Partager** d'un article ou d'une page propose aussi Life 
 
 **Suivre les cours payés.** Note chaque séance faite, sans montant si tu ne le connais pas. Quand tu reçois de l'argent, **Somme reçue** demande le total et les séances qu'il paie. La somme va dans les revenus, et **Enseignement** montre ce que rapporte vraiment une heure selon la matière, le lieu ou l'élève.
 
+**Établissement qui paie par période.** Dans sa fiche, remplis **Payé après combien de semaines travaillées ?**, les séances par jour et les jours travaillés. Avec 4 semaines, 2 séances par jour et du lundi au vendredi, un paiement couvre 40 séances.
+
+- **Noter mes séances** propose tous les jours depuis la dernière séance notée. Baisse le nombre les jours où tu n'as pas travaillé, puis ajoute tout d'un coup. Les week-ends n'y sont pas, et les jours fériés sont à zéro.
+- L'application compte les séances, pas les dates : une semaine sans cours ne compte donc pas et décale la fin.
+- À la 40e séance, **Paiement à demander** s'affiche dans **Enseignement** et sur l'accueil. **Somme reçue** propose exactement ces 40 séances ; les suivantes comptent pour la période d'après.
+
+**Vacations, surveillances et travail en ligne.** Crée une fiche pour l'établissement, sans période si l'argent arrive sans rythme fixe. Avec **Séance ou travail**, choisis le type : **Séance**, **Surveillance d'examen** ou **Travail en ligne**. Les trois attendent un paiement, mais seules les séances comptent dans une période. **Ce que rapporte une heure** > **Type** les compare.
+
 **Épargner pour un événement ou une envie.** **Budget** > **Épargne** : crée un objectif avec, si tu veux, une somme et une date. Le bouton tirelire d'une envie, ou celui d'un événement du planning, remplit l'objectif tout seul.
 
 - **Mettre de côté** ajoute la somme que tu veux, quand tu peux. Avec une somme et une date, l'application indique combien mettre par mois ou par semaine.
@@ -170,6 +178,7 @@ L'application tient seulement les comptes : elle ne déplace pas d'argent.
 ## Bon à savoir
 
 - **Pause de Supabase.** Un projet gratuit est mis en pause après une semaine sans aucune utilisation. Tes appareils gardent leurs données et continuent de marcher. Pour relancer la synchronisation : tableau de bord Supabase > **Restore project**. Une utilisation normale évite la pause, et l'archive automatique y contribue : elle interroge Supabase trois fois par jour.
+- **Mise à jour de la base.** Quand une nouvelle version ajoute des champs, exécute de nouveau tout `supabase/schema.sql` dans **SQL Editor** avant de publier le code. Tes données restent en place.
 - **Conflits.** Si la même fiche est modifiée sur deux appareils, la modification la plus récente gagne.
 - **Rappels.** L'application prépare les 30 prochains jours à chaque synchronisation. Un changement fait hors connexion ne met donc le rappel à jour qu'au retour du réseau. Les messages sont chiffrés pendant le transport, mais leur texte s'affiche sur l'écran verrouillé : ce réglage se change dans le téléphone.
 - **Contenu du résumé du matin.** Rendez-vous, réunions d'encadrement du jour et du lendemain, tâches du jour, tâches en retard, factures à J-7, J-3 et jour J, étapes de thèse à J-14, J-7, J-3, J-1 et jour J. Aucun message un jour où il n'y a rien.
@@ -191,7 +200,7 @@ L'application s'ouvre sur `http://localhost:5173`. Sans configuration, elle dém
 
 | Commande | Rôle |
 | --- | --- |
-| `npm test` | tests (dates, langues, répétitions, capture, paiements, épargne, thèse, rappels, synchronisation, schéma SQL) |
+| `npm test` | tests (dates, langues, répétitions, capture, paiements, périodes, épargne, thèse, rappels, synchronisation, schéma SQL) |
 | `npm run build` | vérifie les types et construit le site dans `dist/` |
 | `npm run preview` | ouvre le site construit |
 | `npm run icons` | recrée les icônes |
