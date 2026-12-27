@@ -307,7 +307,9 @@ function Breakdown({
       {lines.map((line) => (
         <li key={line.id}>
           <p className="flex items-center justify-between gap-3">
-            <span className="min-w-0 truncate">{line.label}</span>
+            <span dir="auto" className="min-w-0 truncate">
+              {line.label}
+            </span>
             <span className="flex shrink-0 items-center gap-2">
               {line.limit !== null && line.value > line.limit && <Badge tone="bad">{tr('Dépassé', 'Over')}</Badge>}
               <span>

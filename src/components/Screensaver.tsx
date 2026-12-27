@@ -195,8 +195,15 @@ function ImageScene({
   };
   const text = (
     <div className="rise on-image relative text-white">
-      {words && <p className={TITLE}>{words}</p>}
-      <p className={words ? LINE : 'wide max-w-[24ch] text-3xl leading-tight font-bold text-balance sm:text-5xl'}>
+      {words && (
+        <p dir="auto" className={TITLE}>
+          {words}
+        </p>
+      )}
+      <p
+        dir="auto"
+        className={words ? LINE : 'wide max-w-[24ch] text-3xl leading-tight font-bold text-balance sm:text-5xl'}
+      >
         {line}
       </p>
     </div>

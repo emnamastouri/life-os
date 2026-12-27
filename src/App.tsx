@@ -5,10 +5,12 @@ import { DialogHost } from '@/components/DialogHost';
 import { isDialogOpen, openDialog } from '@/components/dialogs';
 import { Layout } from '@/components/Layout';
 import { Screensaver } from '@/components/Screensaver';
-import { Toaster } from '@/components/toast';
+import { toast, Toaster } from '@/components/toast';
 import { Button } from '@/components/ui';
 import { useSession } from '@/data/hooks';
 import { tr } from '@/lib/i18n';
+import { PASTE_WARNING } from '@/lib/labels';
+import { watchPaste } from '@/lib/paste';
 import { takeSharedText } from '@/lib/shared';
 import { Budget } from '@/pages/Budget';
 import { Health } from '@/pages/Health';
@@ -42,6 +44,8 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen]);
+
+  useEffect(() => watchPaste(() => toast(PASTE_WARNING)), []);
 
   if (!ready) return null;
 

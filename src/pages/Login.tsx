@@ -157,6 +157,7 @@ export function Login() {
               <input
                 {...control}
                 autoComplete="given-name"
+                dir="auto"
                 className="field"
                 value={name}
                 onChange={(event) => setName(event.target.value)}

@@ -249,7 +249,7 @@ export function TagsInput({
   const [text, setText] = useState('');
   const add = (): void => {
     const tags = text
-      .split(/[,\s]+/)
+      .split(/[,،\s]+/)
       .map((tag) => tag.replace(/^#/, ''))
       .filter((tag) => tag && !value.includes(tag));
     if (tags.length > 0) onChange([...value, ...new Set(tags)]);
@@ -272,6 +272,7 @@ export function TagsInput({
       ))}
       <input
         id={id}
+        dir="auto"
         className="field w-40 grow"
         placeholder={tr('Ajouter, puis Entrée', 'Add, then Enter')}
         autoComplete="off"
@@ -279,7 +280,7 @@ export function TagsInput({
         onChange={(event) => setText(event.target.value)}
         onBlur={add}
         onKeyDown={(event) => {
-          if ((event.key === 'Enter' || event.key === ',') && text.trim()) {
+          if ((event.key === 'Enter' || event.key === ',' || event.key === '،') && text.trim()) {
             event.preventDefault();
             add();
           }

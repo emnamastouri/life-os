@@ -291,7 +291,11 @@ function LessonItem({
           <span>{mediumDay(lesson.date)}</span>
           <span>{duration(lesson.minutes)}</span>
           {(lesson.subject || lesson.place) && <span>{[lesson.subject, lesson.place].filter(Boolean).join(', ')}</span>}
-          {lesson.topic && <span className="line-clamp-1">{lesson.topic}</span>}
+          {lesson.topic && (
+            <span dir="auto" className="line-clamp-1">
+              {lesson.topic}
+            </span>
+          )}
         </>
       }
       end={

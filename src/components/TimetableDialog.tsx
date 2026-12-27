@@ -175,6 +175,7 @@ export function TimetableDialog({ onClose }: { onClose: () => void }) {
                 <textarea
                   {...control}
                   rows={5}
+                  dir="auto"
                   className="field"
                   value={pasted}
                   onChange={(event) => setPasted(event.target.value)}
@@ -278,6 +279,7 @@ function CourseLine({
       />
       <input
         aria-label={tr(`Nom du ${name}`, `Name of ${name}`)}
+        dir="auto"
         className="field max-sm:col-span-2"
         placeholder={tr('TD Algorithmique', 'Algorithms lab')}
         autoComplete="off"
@@ -287,6 +289,7 @@ function CourseLine({
       <div className="col-span-2 flex gap-2 sm:col-span-3">
         <input
           aria-label={tr(`Salle du ${name}`, `Room of ${name}`)}
+          dir="auto"
           className="field min-w-0 flex-1"
           placeholder={tr('Salle', 'Room')}
           autoComplete="off"

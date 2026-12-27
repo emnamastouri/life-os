@@ -64,6 +64,7 @@ export function Experiments() {
         <input
           type="search"
           aria-label={tr('Chercher une expérience', 'Search an experiment')}
+          dir="auto"
           className="field max-w-80 flex-1"
           placeholder={tr('Titre, paramètre, résultat, #tag', 'Title, parameter, result, #tag')}
           value={query}

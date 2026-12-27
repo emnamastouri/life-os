@@ -193,3 +193,8 @@ export const FLOW_NAMES = [
   tr('Moyen', 'Medium'),
   tr('Abondant', 'Heavy'),
 ] as const;
+
+export const PASTE_WARNING = tr(
+  "Ce texte vient sans doute d'un PDF, qui mélange souvent l'arabe : relis l'ordre des mots.",
+  'This text probably comes from a PDF, which often mixes up Arabic: check the order of the words.',
+);

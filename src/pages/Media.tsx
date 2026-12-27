@@ -7,6 +7,7 @@ import { Button, Empty, IconTile, PageHeader, Panel, Row, Tabs } from '@/compone
 import { useNow, useTable } from '@/data/hooks';
 import type { MediaRow } from '@/data/schema';
 import { store } from '@/data/store';
+import { own } from '@/lib/arabic';
 import { fullDay } from '@/lib/dates';
 import { tr } from '@/lib/i18n';
 import { matches } from '@/lib/text';
@@ -31,7 +32,7 @@ export function Media() {
 
   const pickOne = (): void => {
     const choice = shown[Math.floor(Math.random() * shown.length)];
-    if (choice) toast(tr(`Ce soir : ${choice.title}`, `Tonight: ${choice.title}`));
+    if (choice) toast(tr(`Ce soir : ${own(choice.title)}`, `Tonight: ${own(choice.title)}`));
   };
 
   return (
@@ -70,6 +71,7 @@ export function Media() {
           <input
             type="search"
             aria-label={tr('Chercher un titre', 'Search a title')}
+            dir="auto"
             className="field max-w-72 flex-1"
             placeholder={tr('Titre, genre, plateforme', 'Title, genre, platform')}
             value={query}
@@ -133,7 +135,11 @@ function MediaItem({ item, today }: { item: MediaRow; today: string }) {
               {fullDay(item.watched_on)}
             </span>
           )}
-          {item.comment && <span className="line-clamp-1">{item.comment}</span>}
+          {item.comment && (
+            <span dir="auto" className="line-clamp-1">
+              {item.comment}
+            </span>
+          )}
         </>
       }
       end={

@@ -155,7 +155,7 @@ function InboxItem({ task }: { task: TaskRow }) {
       <button
         type="button"
         dir="auto"
-        className="block w-full rounded-md text-start font-medium wrap-anywhere hover:text-accent"
+        className="block w-fit max-w-full rounded-md text-start font-medium wrap-anywhere hover:text-accent"
         onClick={() => openDialog({ kind: 'task', row: task })}
       >
         {task.title}
@@ -262,6 +262,7 @@ function Todo({ tasks }: { tasks: TaskRow[] }) {
         <input
           type="search"
           aria-label={tr('Chercher une tâche', 'Search a task')}
+          dir="auto"
           className="field max-w-72 flex-1"
           placeholder={tr('Chercher un mot ou un #tag', 'Search a word or a #tag')}
           value={query}

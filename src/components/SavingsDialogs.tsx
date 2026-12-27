@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { moveSavings, spendSavings } from '@/data/actions';
 import { useNow, useSettings, useTable } from '@/data/hooks';
 import type { Day, Fields, SavingsGoalRow } from '@/data/schema';
+import { own } from '@/lib/arabic';
 import { shortDay, today } from '@/lib/dates';
 import { tr } from '@/lib/i18n';
 import { goalDate, savedByGoal, savingPace } from '@/lib/savings';
@@ -165,8 +166,8 @@ export function MoveDialog({
     <Dialog
       title={
         isIn
-          ? tr(`Mettre de côté pour ${goal.title}`, `Set aside for ${goal.title}`)
-          : tr(`Retirer de l'épargne : ${goal.title}`, `Take out of savings: ${goal.title}`)
+          ? tr(`Mettre de côté pour ${own(goal.title)}`, `Set aside for ${own(goal.title)}`)
+          : tr(`Retirer de l'épargne : ${own(goal.title)}`, `Take out of savings: ${own(goal.title)}`)
       }
       onClose={onClose}
       unsaved={amount !== null || note !== ''}
@@ -238,7 +239,7 @@ export function SpendDialog({ goal, onClose }: { goal: SavingsGoalRow; onClose: 
 
   return (
     <Dialog
-      title={tr(`Payer ${goal.title}`, `Pay for ${goal.title}`)}
+      title={tr(`Payer ${own(goal.title)}`, `Pay for ${own(goal.title)}`)}
       onClose={onClose}
       onSubmit={() => {
         if (!isValid) return;

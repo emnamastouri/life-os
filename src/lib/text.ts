@@ -1,10 +1,10 @@
 import { lang } from './i18n';
 
-/** Lower case without accents, to compare and search. */
+/** Lower case without accents, nor the vowel signs and stretching of Arabic, to compare and search. */
 export function plain(text: string): string {
   return text
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u0300-\u036f\u0640\u064b-\u065f\u0670]/g, '')
     .toLowerCase()
     .replace(/[’`]/g, "'")
     .trim();
@@ -17,9 +17,12 @@ export function distinct(words: string[]): string[] {
   return [...seen.values()].sort((a, b) => a.localeCompare(b));
 }
 
+/** Arabic is often typed without the dots of a final letter. */
+const loose = (text: string): string => plain(text).replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+
 export function matches(query: string, ...texts: string[]): boolean {
-  const haystack = plain(texts.join(' '));
-  return plain(query)
+  const haystack = loose(texts.join(' '));
+  return loose(query)
     .split(/\s+/)
     .every((word) => haystack.includes(word));
 }

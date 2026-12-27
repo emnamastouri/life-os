@@ -314,6 +314,7 @@ export function ExcludeDialog({ paper, onClose }: { paper: PaperRow; onClose: ()
             <input
               {...control}
               data-autofocus
+              dir="auto"
               className="field"
               list="review-reasons"
               autoComplete="off"

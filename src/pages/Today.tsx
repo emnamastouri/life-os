@@ -21,6 +21,7 @@ import {
   toTime,
   weekday,
 } from '@/lib/dates';
+import { own } from '@/lib/arabic';
 import { noticeDay, readCycles } from '@/lib/health';
 import { holidayOn } from '@/lib/holidays';
 import { tr } from '@/lib/i18n';
@@ -93,7 +94,7 @@ export function Today() {
         <header className="px-5 pt-5 pb-32 text-white sm:px-7 sm:pt-7 sm:pb-36">
           <p className="font-medium">
             {now >= 18 * 60 || now < 4 * 60 ? tr('Bonsoir', 'Good evening') : tr('Bonjour', 'Hello')}
-            {settings.name && ` ${settings.name}`}
+            {settings.name && ` ${own(settings.name)}`}
           </p>
           <h1 className="wide mt-0.5 text-[32px] leading-[1.05] font-bold sm:text-[44px]">
             {capitalize(longDay(today))}
@@ -379,7 +380,7 @@ function AgendaItem({ occurrence, lessons, now }: { occurrence: Occurrence; less
         className="min-w-0 flex-1 basis-40 rounded-md text-start"
         onClick={() => openDialog({ kind: 'event', row: event, occurrence: date })}
       >
-        <span dir="auto" className={cx('block font-semibold wrap-anywhere', isPast && 'text-ink-2')}>
+        <span dir="auto" className={cx('block w-fit max-w-full font-semibold wrap-anywhere', isPast && 'text-ink-2')}>
           {event.title}
         </span>
         <span className="flex flex-wrap gap-x-3 text-sm text-ink-2">

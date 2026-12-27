@@ -274,6 +274,7 @@ function Preferences() {
             {(control) => (
               <input
                 {...control}
+                dir="auto"
                 className="field"
                 autoComplete="given-name"
                 value={settings.name}
@@ -294,6 +295,7 @@ function Preferences() {
             {(control) => (
               <input
                 {...control}
+                dir="auto"
                 className="field"
                 maxLength={5}
                 value={settings.currency}
@@ -338,6 +340,7 @@ function Domains() {
               <Dot color={`var(--c-${domain.color})`} className="size-4" />
               <input
                 aria-label={tr('Nom du domaine', 'Name of the area')}
+                dir="auto"
                 className="field min-w-0 flex-1"
                 value={domain.label}
                 onChange={(event) => change(domain.id, { label: event.target.value })}
@@ -411,6 +414,7 @@ function Categories({
             <li key={category.id} className="-me-2 flex items-center gap-2">
               <input
                 aria-label={tr('Nom de la catégorie', 'Name of the category')}
+                dir="auto"
                 className="field min-w-0 flex-1"
                 value={category.label}
                 onChange={(event) => change(category.id, { label: event.target.value })}

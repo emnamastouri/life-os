@@ -122,7 +122,11 @@ function SectionItem({ section }: { section: SectionRow }) {
               {tr(' mots', ' words')}
             </span>
           )}
-          {section.notes && <span className="line-clamp-1">{section.notes}</span>}
+          {section.notes && (
+            <span dir="auto" className="line-clamp-1">
+              {section.notes}
+            </span>
+          )}
         </>
       }
       end={

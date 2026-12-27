@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { moveSavings, nextDueDate, payBill, payPeriod, recordPayment } from '@/data/actions';
 import { usePeriods, useSettings, useTable } from '@/data/hooks';
 import type { BillRow, StudentRow } from '@/data/schema';
+import { own } from '@/lib/arabic';
 import { duration, fullDay, mediumDay, period, today } from '@/lib/dates';
 import { tr } from '@/lib/i18n';
 import { WORK_KINDS, workCount } from '@/lib/labels';
@@ -20,7 +21,7 @@ export function PayDialog({ bill, onClose }: { bill: BillRow; onClose: () => voi
 
   return (
     <Dialog
-      title={tr(`Payer ${bill.title}`, `Pay ${bill.title}`)}
+      title={tr(`Payer ${own(bill.title)}`, `Pay ${own(bill.title)}`)}
       onClose={onClose}
       onSubmit={() => {
         if (!isValid) return;
@@ -118,7 +119,7 @@ export function CollectDialog({
     <Dialog
       title={
         student
-          ? tr(`Somme reçue : ${student.name}`, `Payment received from ${student.name}`)
+          ? tr(`Somme reçue : ${own(student.name)}`, `Payment received from ${own(student.name)}`)
           : tr('Somme reçue', 'Payment received')
       }
       onClose={onClose}

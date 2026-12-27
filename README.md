@@ -135,6 +135,8 @@ L'heure du résumé et le délai avant un rendez-vous se règlent au même endro
 
 L'anglais marche aussi, dans les deux langues de l'application : `Grade the papers tomorrow 2-4pm @univ`.
 
+**Arabe.** Tous les champs acceptent l'arabe : chaque texte s'affiche dans son propre sens, même au milieu d'une page en français. Un texte arabe copié d'un PDF est souvent abîmé ; en le collant, l'application remet les lettres et les parenthèses en ordre, et te prévient quand l'ordre des mots est à relire.
+
 Sur Android, le menu **Partager** d'un article ou d'une page propose aussi Life OS.
 
 **Changer de langue.** **Réglages** > **Préférences** > **Langue sur cet appareil**, ou en haut de la page de connexion. Le choix est propre à chaque appareil. Les domaines et catégories de départ se traduisent ; les noms que tu as choisis restent tels quels.

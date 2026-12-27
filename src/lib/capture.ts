@@ -122,12 +122,12 @@ export function parseCapture(input: string, domains: Domain[], reference: Day = 
   const links: string[] = [];
   rest = rest.replace(/https?:\/\/\S+/g, (link) => `\u0001${links.push(link) - 1}\u0001`);
 
-  rest = rest.replace(/ #([\p{L}\p{N}_-]+)(?= )/gu, (_, tag: string) => {
+  rest = rest.replace(/ #([\p{L}\p{M}\p{N}_-]+)(?= )/gu, (_, tag: string) => {
     if (!result.tags.includes(tag)) result.tags.push(tag);
     return '';
   });
 
-  rest = rest.replace(/ @([\p{L}\p{N}_-]+)(?= )/gu, (whole, word: string) => {
+  rest = rest.replace(/ @([\p{L}\p{M}\p{N}_-]+)(?= )/gu, (whole, word: string) => {
     const wanted = plain(word);
     const domain = domains.find(
       ({ id, label }) =>

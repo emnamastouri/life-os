@@ -178,7 +178,11 @@ function WishItem({ wish }: { wish: WishRow }) {
               {relativeDay(wish.target_date, today)}
             </span>
           )}
-          {wish.notes && <span className="line-clamp-1">{wish.notes}</span>}
+          {wish.notes && (
+            <span dir="auto" className="line-clamp-1">
+              {wish.notes}
+            </span>
+          )}
         </>
       }
       end={

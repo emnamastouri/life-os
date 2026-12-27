@@ -315,7 +315,7 @@ function Pill({ occurrence, deadline }: { occurrence?: Occurrence; deadline?: De
       ) : (
         <Dot color={domain.css} className="size-2" />
       )}
-      <span className="truncate">
+      <span dir="auto" className="truncate">
         {occurrence && !occurrence.event.all_day && <span className="font-medium">{occurrence.event.start_time} </span>}
         {occurrence?.event.title ?? deadline?.title}
       </span>
@@ -448,7 +448,7 @@ function TimeGrid({ days, occurrences, deadlines, holidays, today }: CalendarPro
                   )}
                 >
                   <span className="sr-only">{domainOf(item.event.domain).label}, </span>
-                  <span className={cx('w-full font-semibold wrap-anywhere', height < 40 && 'truncate')}>
+                  <span dir="auto" className={cx('w-full font-semibold wrap-anywhere', height < 40 && 'truncate')}>
                     {item.event.title}
                   </span>
                   {height >= 40 && (
@@ -459,7 +459,9 @@ function TimeGrid({ days, occurrences, deadlines, holidays, today }: CalendarPro
                     </span>
                   )}
                   {height >= 66 && item.event.location && (
-                    <span className="w-full truncate text-xs text-ink-2">{item.event.location}</span>
+                    <span dir="auto" className="w-full truncate text-xs text-ink-2">
+                      {item.event.location}
+                    </span>
                   )}
                 </button>
               );
@@ -518,7 +520,7 @@ function DayList({ day, occurrences, deadlines, holidays, today }: CalendarProps
                   style={{ background: domainOf(occurrence.event.domain).css }}
                 />
                 <span className="min-w-0">
-                  <span dir="auto" className="block font-medium wrap-anywhere">
+                  <span dir="auto" className="block w-fit max-w-full font-medium wrap-anywhere">
                     {occurrence.event.title}
                   </span>
                   <span className="text-sm text-ink-2">

@@ -72,6 +72,7 @@ export function Literature() {
           <input
             type="search"
             aria-label={tr('Chercher une référence', 'Search a reference')}
+            dir="auto"
             className="field max-w-80"
             placeholder={tr('Titre, auteur, source, raison', 'Title, author, source, reason')}
             value={query}
@@ -152,7 +153,11 @@ function Reference({ paper }: { paper: PaperRow }) {
       onOpen={() => openDialog({ kind: 'paper', row: paper })}
       meta={
         <>
-          {paper.authors && <span className="line-clamp-1">{paper.authors}</span>}
+          {paper.authors && (
+            <span dir="auto" className="line-clamp-1">
+              {paper.authors}
+            </span>
+          )}
           {(paper.venue || paper.year) && <span>{[paper.venue, paper.year].filter(Boolean).join(', ')}</span>}
           {paper.source && <span>{paper.source}</span>}
           {paper.review_reason && (

@@ -16,7 +16,9 @@ export function VisionTile({ vision, className }: { vision: VisionRow; className
         />
         {words && (
           <span className="scrim absolute inset-x-0 bottom-0 px-3.5 pt-14 pb-3 text-white">
-            <span className="wide block text-lg leading-tight font-bold text-balance wrap-anywhere">{words}</span>
+            <span dir="auto" className="wide block text-lg leading-tight font-bold text-balance wrap-anywhere">
+              {words}
+            </span>
           </span>
         )}
       </span>
@@ -29,6 +31,7 @@ export function VisionTile({ vision, className }: { vision: VisionRow; className
     >
       <Studs className="absolute -end-10 -top-8 h-64 opacity-15 [--ink:#fff]" />
       <span
+        dir="auto"
         className={cx(
           'wide relative block leading-[1.08] font-bold text-balance wrap-anywhere',
           words.length <= 24 ? 'text-3xl' : words.length <= 70 ? 'text-2xl' : 'text-lg',
@@ -36,7 +39,11 @@ export function VisionTile({ vision, className }: { vision: VisionRow; className
       >
         {words}
       </span>
-      {why && <span className="relative mt-2 line-clamp-3 text-sm font-medium">{why}</span>}
+      {why && (
+        <span dir="auto" className="relative mt-2 line-clamp-3 text-sm font-medium">
+          {why}
+        </span>
+      )}
     </span>
   );
 }

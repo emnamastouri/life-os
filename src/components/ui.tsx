@@ -91,7 +91,9 @@ export function Panel({
     <section className={cx('enter rounded-card border border-line bg-surface shadow-soft', className)}>
       {(title || action) && (
         <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 px-4 pt-3 pb-1 sm:px-5">
-          <h2 className="text-base font-semibold tracking-[-0.01em]">{title}</h2>
+          <h2 dir="auto" className="text-base font-semibold tracking-[-0.01em]">
+            {title}
+          </h2>
           {action}
         </div>
       )}
@@ -412,7 +414,7 @@ export function Row({
       <span
         dir="auto"
         className={cx(
-          'block font-medium wrap-anywhere decoration-1 transition-colors duration-300',
+          'block w-fit max-w-full font-medium wrap-anywhere decoration-1 transition-colors duration-300',
           (done || leaving) && 'text-ink-3 line-through',
         )}
       >

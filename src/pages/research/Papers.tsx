@@ -89,6 +89,7 @@ export function Papers() {
         <input
           type="search"
           aria-label={tr('Chercher une lecture', 'Search the reading list')}
+          dir="auto"
           className="field max-w-80 flex-1"
           placeholder={tr('Titre, auteur, #tag, mot du résumé', 'Title, author, #tag, word of the summary')}
           value={query}
@@ -127,7 +128,11 @@ function PaperItem({ paper }: { paper: PaperRow }) {
       onOpen={() => openDialog({ kind: 'paper', row: paper })}
       meta={
         <>
-          {paper.authors && <span className="line-clamp-1">{paper.authors}</span>}
+          {paper.authors && (
+            <span dir="auto" className="line-clamp-1">
+              {paper.authors}
+            </span>
+          )}
           {(paper.venue || paper.year) && <span>{[paper.venue, paper.year].filter(Boolean).join(', ')}</span>}
           {paper.read_on && (
             <span>

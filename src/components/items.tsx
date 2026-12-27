@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { meetingTaskId, toggleTask } from '@/data/actions';
 import { useNow, useSettings, useTable } from '@/data/hooks';
 import type { BillRow, MeetingRow, MilestoneRow, TaskRow } from '@/data/schema';
+import { own } from '@/lib/arabic';
 import { capitalize, daysBetween, fullDay, relativeDay, shortDay } from '@/lib/dates';
 import { tr } from '@/lib/i18n';
 import { BILL_REPEATS, isOpenMilestone, isOverMilestone, MILESTONE_KINDS, milestoneStatus } from '@/lib/labels';
@@ -161,7 +162,7 @@ export function MeetingItem({ meeting }: { meeting: MeetingRow }) {
       lead={<IconTile icon={Users} color="aqua" />}
       title={
         meeting.people
-          ? tr(`Réunion avec ${meeting.people}`, `Meeting with ${meeting.people}`)
+          ? tr(`Réunion avec ${own(meeting.people)}`, `Meeting with ${own(meeting.people)}`)
           : tr("Réunion d'encadrement", 'Supervision meeting')
       }
       onOpen={() => openDialog({ kind: 'meeting', row: meeting })}
@@ -170,7 +171,9 @@ export function MeetingItem({ meeting }: { meeting: MeetingRow }) {
           <span>{fullDay(meeting.date)}</span>
           {(isAhead ? meeting.agenda : meeting.decisions) && (
             <span dir="auto" className="line-clamp-2 w-full">
-              {isAhead ? tr(`À aborder : ${meeting.agenda}`, `To discuss: ${meeting.agenda}`) : meeting.decisions}
+              {isAhead
+                ? tr(`À aborder : ${own(meeting.agenda)}`, `To discuss: ${own(meeting.agenda)}`)
+                : meeting.decisions}
             </span>
           )}
         </>

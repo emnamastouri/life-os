@@ -108,6 +108,7 @@ export function BibtexDialog({ review = false, onClose }: { review?: boolean; on
               <>
                 <input
                   {...control}
+                  dir="auto"
                   className="field"
                   list="review-sources"
                   autoComplete="off"

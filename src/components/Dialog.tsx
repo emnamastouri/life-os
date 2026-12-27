@@ -1,6 +1,17 @@
 import { X } from 'lucide-react';
-import { useContext, useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import {
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { tr } from '@/lib/i18n';
+import { PASTE_WARNING } from '@/lib/labels';
+import { isDoubtful, subscribePaste } from '@/lib/paste';
 import { ClosingContext } from './dialogs';
 import { Button, IconButton } from './ui';
 
@@ -28,6 +39,7 @@ export function Dialog({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [asking, setAsking] = useState(false);
+  const isPasteDoubtful = useSyncExternalStore(subscribePaste, () => isDoubtful(ref.current));
   const isClosing = useContext(ClosingContext);
   // While it goes away, the window keeps its last content: the saved data may already say something else.
   const kept = useRef({ title, children, footer });
@@ -112,7 +124,7 @@ export function Dialog({
           onPointerUp={letGo}
           onPointerCancel={letGo}
         >
-          <h2 id={titleId} className="wide text-xl font-semibold wrap-anywhere">
+          <h2 id={titleId} dir="auto" className="wide text-xl font-semibold wrap-anywhere">
             {kept.current.title}
           </h2>
           <IconButton icon={X} label={tr('Fermer', 'Close')} onClick={tryClose} />
@@ -120,6 +132,11 @@ export function Dialog({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-3 pb-5 sm:px-6">
           {kept.current.children}
         </div>
+        {isPasteDoubtful && (
+          <p role="status" className="bg-warn-soft px-5 py-2.5 text-sm font-medium text-warn sm:px-6">
+            {PASTE_WARNING}
+          </p>
+        )}
         {asking ? (
           <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-5 pt-3.5 sm:px-6 pb-[calc(0.875rem+env(safe-area-inset-bottom))]">
             <p className="me-auto font-medium" role="alert">

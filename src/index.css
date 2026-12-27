@@ -181,6 +181,10 @@
     background: var(--fill);
     color: var(--fill-ink);
   }
+  /* A text runs in the direction of its own first letter: Arabic from right to left, in a French or English page. */
+  :where(h1, h2, h3, p, li, dt, dd, th, td, label, button, a, summary, span, strong) {
+    unicode-bidi: plaintext;
+  }
   ::placeholder {
     color: var(--ink-3);
     opacity: 1;
@@ -194,6 +198,14 @@
 @utility wide {
   font-stretch: 114%;
   letter-spacing: -0.022em;
+}
+
+/* Arabic letters are joined and taller: no tightening, and more room between the lines of a title. */
+[dir='auto']:dir(rtl) {
+  letter-spacing: 0;
+  &.wide {
+    line-height: 1.4;
+  }
 }
 
 @utility field {
